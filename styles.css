@@ -690,3 +690,43 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
 @media (max-width: 760px) {
   .brand-head .metrics.compact { grid-template-columns: 1fr 1fr; }
 }
+
+/* Brand profile on a chain's page (0.14.0, js/brand-profile.js; owner 2026-12-05 15:30 “text ยาวไป … ปรับ visual”).
+   Every option of a field is drawn and the brand's value filled with the selected-state treatment (ink on the card
+   colour) — a position, not a colour scale; an empty field is one dashed box “ไม่มีข้อมูล”, never a zero. No coloured
+   rails, LDS radii, no text under .75rem, the disclosure keeps a visible focus. */
+.bp-promise { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; color: var(--text-primary); }
+.bp-tag { display: inline-block; padding: 0 8px; font-size: 12px; line-height: 20px; font-weight: 400; border: 1px solid var(--border-default); border-radius: 999px; color: var(--text-secondary); white-space: nowrap; vertical-align: 1px; }
+.bp-row, .bp-strip { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start; }
+.bp-strip { align-items: center; }
+.bp-lbl { font-size: 12px; line-height: 1.4; color: var(--text-secondary); padding-top: 2px; }
+.bp-strip-body, .bp-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bp-cell { align-items: flex-start; }
+.bp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--bp-n), minmax(0, 1fr)); gap: 3px; }
+.bp-step { min-height: 34px; padding: 3px 1px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; line-height: 1.25; white-space: nowrap; background: var(--surface-alt); border: 1px solid var(--border-hairline); color: var(--text-metadata); }
+.bp-step small { font-size: 12px; }
+.bp-step.on { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-card); font-weight: 600; }
+.bp-none { min-height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px dashed var(--border-default); font-size: 12px; color: var(--text-metadata); }
+.bp-cap { text-align: right; }
+.bp-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.bp-chip { padding: 1px 9px; border: 1px solid var(--border-default); border-radius: 999px; font-size: 12px; line-height: 20px; background: var(--surface-card); color: var(--text-primary); }
+.bp-chip.on { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-card); font-weight: 600; }
+.bp-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bp-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border-hairline); }
+.bp-price { font-size: 24px; line-height: 1.1; color: var(--text-primary); }
+.bp-item { margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.bp-tile .bp-tag { margin-top: 4px; }
+.bp-rating { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.bp-rating b { font-size: 28px; line-height: 1.1; font-weight: 400; color: var(--text-primary); }
+.bp-fit { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-alt); line-height: 1.6; }
+.bp-more { border: 1px solid var(--border-default); border-radius: 10px; }
+.bp-more summary { min-height: 44px; padding: 10px 12px; font-weight: 600; cursor: pointer; }
+.bp-more summary:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; border-radius: 10px; }
+.bp-facts { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 10px; margin: 0; padding: 0 12px 12px; font-size: 13px; }
+.bp-facts dt { color: var(--text-metadata); font-size: 12px; }
+.bp-facts dd { margin: 0; overflow-wrap: anywhere; }
+.bp-plain { margin: 0; padding-left: 16px; }
+.bp-samples { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bp-samples li { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 6px; background: var(--surface-alt); }
+.bp-strip.wide { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.bp-strip.wide .bp-lbl { padding-top: 0; }

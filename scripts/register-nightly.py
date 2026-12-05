@@ -26,7 +26,7 @@ import argparse, datetime, importlib.util, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BANGKOK = datetime.timezone(datetime.timedelta(hours=7))
-ALLOWED = {'data/chains.json', 'data/segments.json', 'data/release.json', 'data/brand-logos.json', 'data/restaurants.json', 'data/land.json', 'docs/brand-crosswalk.json'}
+ALLOWED = {'data/chains.json', 'data/segments.json', 'data/release.json', 'data/brand-logos.json', 'data/restaurants.json', 'data/land.json', 'data/brand-profiles.json', 'docs/brand-crosswalk.json'}
 ALLOWED_DIRS = ('tests/fixtures/',)
 NO_LINKS = ('data/release.json', 'docs/brand-crosswalk.json', 'tests/fixtures/')  # files that never hold a sheet link
 PRIVATE = ('docs.google.com', 'drive.google.com', 'spreadsheets/d/')

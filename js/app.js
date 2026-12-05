@@ -75,7 +75,8 @@ import {configureVenueLogos} from './venue-logos.js';
 import {installAreaLayers, installAreaLabels, buildAreaModel, featureBounds, FILL_MAX_ZOOM, AREA_MIN_ZOOM} from './map-layers.js';
 import {installProvinceLayers, buildProvinceModel, provinceBounds, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
 import {buildOverview, buildAreaProfile, buildDistrictProfile, buildStoreDetail, buildVenueProfile, buildBuildingProfile, areaCharacter} from './profile-model.js';
-import {renderOverview, renderBrandHead, overviewList, renderArea, renderDistrict, renderVenue, renderBuilding, renderStore, renderFilterChips, link, esc, num, dec, dens, thaiDate, heading} from './panel.js';
+import {renderOverview, renderBrandHead, overviewList, renderArea, renderDistrict, renderVenue, renderBuilding, renderStore, renderFilterChips, chainChips, link, esc, num, dec, dens, thaiDate, heading} from './panel.js';
+import {renderBrandProfile} from './brand-profile.js';
 import {joinRows, venueBuildings, buildingVenues, resolveBuilding, venueNeighbours, venueRegion, containsPoint, wholeBuilding} from './building-join.js';
 import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE, SOURCE_ID} from './map-style.js';
 import {streetView, streetLines, namedStreetLines, aimCamera} from './outbound.js';
@@ -109,6 +110,7 @@ const state = {
   // Chain register (data/chains.json — loaded with the snapshot since 0.6.0: one population) and the Land join
   // (data/land.json + land-buildings.geojson, after the first paint or before it when the URL opens a Land view).
   register: null, land: null, landGeo: null, extras: null, extrasState: 'idle', registerLayer: null, landBuildings: null,
+  brandProfiles: null, brandProfilesState: 'idle',
   landByUuid: new Map(), venueLand: new Map(), landVenue: new Map(), nationalOf: new Map(), snapshotOf: new Map(), registerShown: 0,
   chains: null, chainGroups: new Map(), // one chain index across both sheets (js/chains.js); register brand id → derived food type
   showRegister: true, // every chain outlet as a pin from city zoom (map chip “หมุดสาขา”; ?rdots=0 hides them)
@@ -1462,7 +1464,27 @@ function brandPageHead(key, province) {
     group = top ? state.data.groups[top[0]] || null : null;
   }
   const evidence = chain.register ? chain.register.evidenceMix : null;
-  return renderBrandHead({chain, rows, group, groupBy: derived, province, evidence});
+  return renderBrandHead({chain, rows, group, groupBy: derived, province, evidence}) + brandProfileSection(chain);
+}
+
+/**
+ * The brand profile under a chain's head (0.14.0, js/brand-profile.js): loaded on the first chain page, never before the
+ * first paint; a chain without a profile shows nothing. The alternatives open their own chain pages (chain chips).
+ */
+function brandProfileSection(chain) {
+  if (state.brandProfilesState === 'idle') { loadBrandProfiles(); return ''; }
+  const p = state.brandProfiles?.brands?.[chain.register?.id || chain.key];
+  if (!p) return '';
+  const alts = (p.alternatives || []).map(id => state.chains?.byKey.get(chainKeyOf(id))).filter(c => c && c.key !== chain.key);
+  return renderBrandProfile(p, {meta: state.brandProfiles.meta, altHTML: alts.length ? chainChips(alts) : ''});
+}
+
+function loadBrandProfiles() {
+  state.brandProfilesState = 'loading';
+  fetchJSON('data/brand-profiles.json', {timeout: 30000}).then(d => {
+    state.brandProfiles = d; state.brandProfilesState = 'ready';
+    if (values().brand) renderPanel();
+  }).catch(e => { state.brandProfilesState = 'failed'; partial('data/brand-profiles.json'); console.warn('brand profiles', e); });
 }
 
 /**
@@ -2116,6 +2138,7 @@ const PARTIAL = {
   'data/segments.json': ['ขนาดเครือและชนิดอาหาร', 'ตัวกรองขนาดเครือและชนิดอาหารถูกซ่อน', 'Chain size and food type', 'The chain-size and food-type filters are hidden'],
   'data/release.json': ['วันที่ของทะเบียนร้านเครือ', 'ไม่แสดงวันที่อ่านทะเบียนและวันที่เผยแพร่', 'Chain register dates', 'The register read date and publish date are not shown'],
   'land': ['ทะเบียน Land', 'ไม่แสดงอาคารและสถานที่จากทะเบียน Land', 'Land register', 'Buildings and hosts of the Land register are not shown'],
+  'data/brand-profiles.json': ['โปรไฟล์แบรนด์', 'หน้าเครือร้านไม่แสดงภาพแบรนด์ในสายตาลูกค้า', 'Brand profiles', 'A chain\'s page shows no brand profile'],
 };
 function partial(key) {
   const words = PARTIAL[key];
