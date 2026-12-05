@@ -146,6 +146,9 @@ def main():
     workbook = hashlib.sha256(open(xlsx, 'rb').read()).hexdigest()
     must(PY + [os.path.join(ROOT, 'scripts/build-segments.py'), '--chain-dump', dump, '--restaurants', os.path.join(ROOT, 'data/restaurants.json'),
                '--chains', os.path.join(ROOT, 'data/chains.json'), '--workbook-sha256', workbook, '--read-on', day, '--out', os.path.join(ROOT, 'data/segments.json')])
+    # 0.14.0: the brand profiles of a chain's page (tabs 37–39), only for brands with outlets on the page
+    must(PY + [os.path.join(ROOT, 'scripts/build-brand-profiles.py'), '--chain-dump', dump, '--chains', os.path.join(ROOT, 'data/chains.json'),
+               '--out', os.path.join(ROOT, 'data/brand-profiles.json')])
     cmd = [os.path.join(ROOT, 'scripts/register-source.py'), '--chain-dump', dump, '--read-at', read['readAt'], '--workbook', xlsx, '--reader', read.get('reader', 'xlsx-export'),
            '--previous', release_path, '--out', release_path]
     if read.get('sheetModifiedAt'):

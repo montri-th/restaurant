@@ -21,7 +21,7 @@ No sheet id, link or cell value is written. --previous keeps the release being r
 import argparse, datetime, hashlib, json, os, re, sys
 
 TABS = ['00_README', '01_BRANDS', '02_STORES', '03_COMPANIES', '06_DATA_DICTIONARY', '08_COVERAGE', '10_CLASSIFICATION',
-        '16_MASTER_OBSERVATIONS', '20_CHAIN_LOGOS']
+        '16_MASTER_OBSERVATIONS', '20_CHAIN_LOGOS', '37_BRAND_PERCEPTION', '38_BRAND_HERO_MENU', '39_BRAND_REVIEW_SAMPLES']
 ISO = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2})$')
 
 
