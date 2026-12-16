@@ -1,0 +1,135 @@
+/**
+ * How the area has changed (time-series plan TS-68, at the owner's request): the context files CityMETER Administrative
+ * Area publishes on the same Pages site, read with the shared trend module (citymeter-shell, js/shell/trend.js) the way
+ * every demo reads a series. Context for the place, never a figure about a centre or a neighbourhood: the files count
+ * people in the civil register, births, deaths and registered moves, people employed (a survey estimate) and the
+ * electricity sold to homes and businesses. No file is read from production. The same file in Shopping Center and
+ * Commercial District.
+ *
+ * One chart at a time behind a switch, each view its own file and unit (never two series on one axis):
+ *   population               population-pack/<PROVINCE>.json → `population`  the place itself (district, province or
+ *                            country) by month, against the area above it
+ *   births-deaths            births-deaths.json            the province by year from 2011, a flow read part by part
+ *   moves                    moves.json                    the province by year from 2021 (no national figure: moves
+ *                            between provinces cancel out)
+ *   employment               employment.json               the province by year, the mean of four quarters of the
+ *                            labour force survey (thousand people, an estimate)
+ *   electricity-residential  electricity-residential.json  the province by year (GWh, PEA and MEA)
+ *   electricity-business     electricity-business.json     the same for businesses
+ * A district reads its own population and its province for the rest, and the section says so. A view a place has no
+ * figure for is not offered; a view still loading or that could not be loaded says so, and the switch stays.
+ */
+import {chartHtml, tableHtml, chipsHtml, chipsOf, readings, dateLabel, isMeasured, trendFromPack, TREND_SCHEMA} from './shell/trend.js';
+
+/** Where Administrative Area publishes its trend files, relative to this page as every data fetch is. */
+export const AA_TREND = '../administrativearea/data/trend/';
+
+/** The views in switch order: the measure id the file must carry, the switch label and the unit (th, en). */
+export const CONTEXT_VIEWS = Object.freeze([
+  {id: 'population', label: ['คนในทะเบียน', 'Population'], unit: ['คน', 'people']},
+  {id: 'births-deaths', label: ['เกิดและตาย', 'Births and deaths'], unit: ['คน', 'people']},
+  {id: 'moves', label: ['ย้ายเข้าและออก', 'Moves in and out'], unit: ['ครั้ง', 'moves']},
+  {id: 'employment', label: ['ผู้มีงานทำ', 'People employed'], unit: ['พันคน', 'thousand people']},
+  {id: 'electricity-residential', label: ['ไฟฟ้าบ้าน', 'Electricity, homes'], unit: ['ล้านหน่วย', 'GWh']},
+  {id: 'electricity-business', label: ['ไฟฟ้ากิจการ', 'Electricity, businesses'], unit: ['ล้านหน่วย', 'GWh']},
+]);
+
+/** The line under a view's chart and in its table that says what is counted (a definition, not a caveat). */
+const DEFINE = Object.freeze({
+  moves: {th: 'ย้ายเข้า ย้ายออก = การแจ้งย้ายตามทะเบียนบ้าน ไม่ใช่จำนวนคนที่อยู่จริง', en: 'Moved in, moved out = moves notified to house registers, not the people who live there'},
+  employment: {th: 'ค่าประมาณจากการสำรวจภาวะการทำงานของประชากร ไม่ใช่การนับทุกคน', en: 'An estimate from the Labour Force Survey, not a count of everyone'},
+});
+
+/** The source each view names in the section's one source line (with the date the file was read). */
+const SOURCE = Object.freeze({
+  population: ['ทะเบียนราษฎร (CityMETER production)', 'civil register (CityMETER production)'],
+  'births-deaths': ['กรมการปกครอง ผ่านสำนักงานสถิติแห่งชาติ', 'Department of Provincial Administration via the National Statistical Office'],
+  moves: ['กรมการปกครอง ผ่านสำนักงานสถิติแห่งชาติ', 'Department of Provincial Administration via the National Statistical Office'],
+  employment: ['สำนักงานสถิติแห่งชาติ การสำรวจภาวะการทำงานของประชากร', 'National Statistical Office, Labour Force Survey'],
+  'electricity-residential': ['สำนักงานปลัดกระทรวงพลังงาน ฐาน กฟภ. และ กฟน.', 'Ministry of Energy, PEA and MEA figures'],
+  'electricity-business': ['สำนักงานปลัดกระทรวงพลังงาน ฐาน กฟภ. และ กฟน.', 'Ministry of Energy, PEA and MEA figures'],
+});
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+/** The province of a place: TH for the country, else the code before the first slash (`KKN/D/4001` → KKN). */
+export const provinceOf = at => (!at || at === 'TH' ? 'TH' : String(at).split('/')[0]);
+/** The file of a view: the population pack follows the province, every other view is one file. */
+export const contextFile = (view, at) => (view === 'population' ? `${AA_TREND}population-pack/${provinceOf(at)}.json` : `${AA_TREND}${view}.json`);
+/** The address a view reads: the place itself for the population, its province for the rest (the country stays the country). */
+export const readAt = (view, at) => (view === 'population' ? (at || 'TH') : provinceOf(at));
+/** The trend file inside what was loaded: the population pack holds five measures (citymeter-trend-pack/1); this view reads `population`. */
+export const contextDoc = (view, json) => (view === 'population' ? trendFromPack(json, 'population') : json);
+/** A file is usable when it is the contract and names the measure the view expects. */
+export const validContext = (view, doc) => doc?.schema === TREND_SCHEMA && doc.measure?.id === view && Boolean(doc.areas) && typeof doc.areas === 'object';
+
+const has = (doc, at) => (doc?.areas?.[at] || []).some(p => isMeasured(p[2]));
+/** The views a place offers: every view but the moves at the country, which has no national figure. */
+export const viewsAt = at => CONTEXT_VIEWS.filter(v => !(v.id === 'moves' && provinceOf(at) === 'TH'));
+/** The view on show: the reader's choice where the place offers it, else the population. */
+export const viewFor = (at, id) => (viewsAt(at).find(v => v.id === id) || viewsAt(at)[0]);
+/** The reader's chip where the place offers it, else ten years where the file holds them, else everything. */
+export function chipFor(doc, at, chip) {
+  const ids = chipsOf(doc, at);
+  if (chip && ids.includes(chip)) return chip;
+  return ids.includes('10y') ? '10y' : 'all';
+}
+
+/** The level a view reads at a place, said above the chart: “อำเภอ…”, “ระดับจังหวัด…”, “ประเทศไทย”. */
+function levelLine(view, at, nameOf, e) {
+  const where = readAt(view, at);
+  if (where === 'TH') return e ? 'Thailand' : 'ประเทศไทย';
+  const name = nameOf(where);
+  if (where.includes('/D/')) return name;
+  return at.includes('/D/') ? (e ? `${name} · province figures` : `ข้อมูลระดับจังหวัด · ${name}`) : name;
+}
+
+/**
+ * The section of a place (`at` = TH, a province code or `<PROVINCE>/D/<district>`): heading, the switch of views, the
+ * view's question, sentence(s), chart, badge(s), the table behind “ดูเป็นตาราง”, the range chips, and one source line.
+ * `docs` = Map(file → trend file) of the files loaded so far; `pending` and `failed` = sets of files. `heading` draws the
+ * page's own section heading (title, hint) so the section reads as the rest of the panel. Empty when the place has no
+ * reading in any loaded view and nothing is loading.
+ */
+export function contextSection(docs, at, {view: id = '', chip = '', t = '', nameOf = a => a, lang = 'th', pending = new Set(), failed = new Set(),
+  heading = (title, hint) => `<div class="section-heading"><h3>${esc(title)}</h3><span class="hint">${esc(hint)}</span></div>`} = {}) {
+  const e = lang === 'en';
+  const place = at || 'TH';
+  const view = viewFor(place, id);
+  const file = contextFile(view.id, place);
+  const where = readAt(view.id, place);
+  const doc = docs.get(file);
+  const usable = validContext(view.id, doc) && has(doc, where);
+  if (!usable && view.id === 'population' && !pending.has(file) && !doc) return '';
+  const switches = `<div class="trend-chips ctx-views" role="group" aria-label="${e ? 'Show' : 'แสดง'}">${viewsAt(place).map(v => `<button type="button" class="trend-chip" data-context-view="${esc(v.id)}" aria-pressed="${v.id === view.id}">${esc(e ? v.label[1] : v.label[0])}</button>`).join('')}</div>`;
+  const head = heading(e ? 'How the area has changed' : 'พื้นที่นี้เปลี่ยนไปอย่างไร',
+    e ? 'one chart at a time, each in its own unit' : 'ทีละกราฟ แต่ละกราฟใช้หน่วยของตัวเอง');
+  const open = `<section class="panel-section trend-section ctx-section" id="ctx-trend" data-ctx-view="${esc(view.id)}">${head}${switches}`;
+  if (!usable) {
+    const line = pending.has(file) ? (e ? 'Loading…' : 'กำลังโหลด…')
+      : failed.has(file) ? (e ? 'This view could not be loaded' : 'โหลดมุมมองนี้ไม่สำเร็จ')
+        : (e ? 'No figure for this place in this view' : 'มุมมองนี้ไม่มีตัวเลขของพื้นที่นี้');
+    return `${open}<p class="hint trend-wait" role="status">${line}</p></section>`;
+  }
+  const c = chipFor(doc, where, chip);
+  const question = e ? doc.display?.questionEn : doc.display?.question;
+  const define = DEFINE[view.id] ? `<p class="hint trend-define">${esc(e ? DEFINE[view.id].en : DEFINE[view.id].th)}</p>` : '';
+  const read = readings(doc, where, {chip: c, lang, nameOf});
+  const unit = e ? view.unit[1] : view.unit[0];
+  const [src, srcEn] = SOURCE[view.id];
+  const source = e
+    ? `Source: ${srcEn}, read ${dateLabel(doc.source.retrievedAt, lang)}, via CityMETER Administrative Area · ${unit} · ${doc.boundary?.level === 'province' ? 'province outlines' : 'district and province outlines'} of the CityMETER base`
+    : `ที่มา: ${src} อ่าน ${dateLabel(doc.source.retrievedAt, lang)} ผ่าน CityMETER Administrative Area · หน่วย ${unit} · ขอบเขต${doc.boundary?.level === 'province' ? 'จังหวัด' : 'อำเภอและจังหวัด'}ตามฐาน CityMETER`;
+  return open
+    + `<p class="hint ctx-level">${esc(levelLine(view.id, place, nameOf, e))}</p>`
+    + `<div class="trend" data-schema="${TREND_SCHEMA}" data-measure="${esc(doc.measure.id)}" data-scale="${esc(doc.display?.scale || 'landometer-series-10-v8')}">`
+    + (question ? `<p class="trend-question">${esc(question)}</p>` : '')
+    + read.summary
+    + chartHtml(doc, where, {chip: c, lang, nameOf, t})
+    + define
+    + read.badge
+    + `<details class="trend-table-fold"><summary>${e ? 'Show as a table' : 'ดูเป็นตาราง'}</summary>${define}${tableHtml(doc, where, {chip: c, lang, nameOf})}</details>`
+    + chipsHtml(doc, where, {chip: c, lang})
+    + '</div>'
+    + `<p class="hint panel-foot ctx-source">${esc(source)}</p></section>`;
+}

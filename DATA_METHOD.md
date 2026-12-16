@@ -255,3 +255,18 @@ python3 -I scripts/build-land.py … --estates-from docs/land-join-check.json
 10. การจับจุดกับอาคาร Land ขึ้นกับความแม่นของจุดและสิ่งที่ OpenStreetMap วาดไว้; host 3,476 แห่งไม่มีรูปอาคารที่จุด (ตลาด ตลาดนัด ปั๊ม ร้านในเครือ ฯลฯ) จึงไม่มีผลจับ ไม่ได้แปลว่าไม่มีร้าน
 11. นิคมอุตสาหกรรมยังไม่เทียบจนกว่าขอบเขตจะผ่านการตรวจรับ
 13. ไฟล์ข้อมูลใหญ่ขึ้น: chains.json 8.0 MB (gzip ≈ 1.5 MB) และ land ≈ 1.2 MB โหลดหลังภาพแรก ถ้าโหลดไม่ได้ ข้อมูลร้านยังใช้ได้ครบ · โลโก้ 563 ไฟล์ 34.3 MB โหลดเมื่อแสดงเท่านั้น
+
+## 13. How the area has changed (0.13.17, 2026-12-17)
+
+The country and province overviews and district panel read CityMETER Administrative Area's shared trend files at
+`../administrativearea/data/trend/`. The files are fetched on demand from the same site. Each chart has its own unit,
+range choices, table, and source and retrieval date.
+
+- **Registered population:** monthly figures from `population-pack/<province>.json` (`TH.json` for Thailand) for
+  the geography being viewed. In a district panel the population chart uses the district's own figures.
+- **Annual context:** births and deaths, registered moves, people employed, and electricity sold to homes and
+  businesses. The district panel uses its province's series for these measures and labels it
+  “ข้อมูลระดับจังหวัด · <ชื่อ>”. These provincial figures describe the area, not a restaurant's customers, sales or branch count.
+- **Definitions:** moves count notifications recorded in house registers. A move can be between provinces, so the country
+  view has no moves chart. Employment is a Labour Force Survey estimate averaged over four quarters where all four are available.
+- Missing values do not count as zero. A view with no data for the selected area offers no chart for that area.
