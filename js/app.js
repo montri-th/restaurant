@@ -87,6 +87,8 @@ import {mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre
 import {pageTitle} from './shell/title.js';
 import {classify} from './scales.js';
 import {cueMarkup} from './cues.js';
+import {contextSection, contextFile, contextDoc, validContext, viewFor} from './context-trends.js';
+import {LANG} from './shell/i18n.js';
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'group', 'food', 'price', 'size', 'province', 'brand'];
@@ -95,6 +97,8 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobilePortrait = () => matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
 
 const state = {
+  // Area trends are loaded once per relative file, as each view is shown.
+  context: {docs: new Map(), loading: new Set(), failed: new Set(), view: '', chip: ''},
   data: null, index: null, areasGeo: null, districtsGeo: null, provincesGeo: null, buildingGeo: null, hosted: new Set(),
   coverage: null, coveredIds: new Set(),
   scopeRows: [], baseRows: [], rows: [], insight: null,
@@ -609,8 +613,44 @@ function renderExtraView(mode, id) {
   return extrasNote();
 }
 
+function contextName(at) {
+  if (at === 'TH') return LANG === 'en' ? 'Thailand' : 'ประเทศไทย';
+  const [code, , district] = at.split('/');
+  if (district) {
+    const area = districtById(district);
+    return (LANG === 'en' ? area?.nameEn : area && `${districtWord(code)}${area.name}`) || district;
+  }
+  const province = provinceByCode(code);
+  return (LANG === 'en' ? province?.en : province?.th) || code;
+}
+
+function contextHTML(at) {
+  const c = state.context;
+  const selected = viewFor(at, c.view);
+  loadContext(selected.id, contextFile(selected.id, at));
+  return contextSection(c.docs, at, {
+    view: c.view, chip: c.chip, nameOf: contextName, lang: LANG, pending: c.loading, failed: c.failed,
+    heading: title => `<div class="section-heading"><h3>${esc(title)}</h3></div>`,
+  });
+}
+
+function loadContext(view, file) {
+  const c = state.context;
+  if (c.docs.has(file) || c.loading.has(file) || c.failed.has(file)) return;
+  c.loading.add(file);
+  fetchJSON(file, {timeout: 90000})
+    .then(json => {
+      const doc = contextDoc(view, json);
+      if (!validContext(view, doc)) throw new Error(`Invalid trend file ${file}`);
+      c.docs.set(file, doc);
+    })
+    .catch(error => { c.failed.add(file); if (error.status !== 404) console.warn('Area trend unavailable', error); })
+    .finally(() => { c.loading.delete(file); if (state.data) renderPanel(); });
+}
+
 function renderPanel(summary = summarize(state.rows)) {
   const view = $('panel-view');
+  const focusedContext = document.activeElement?.closest('#ctx-trend [data-context-view], #ctx-trend [data-trend-chip]');
   const {mode, id} = state.panel;
   renderCrumbs();
   syncEyeToggle();
@@ -658,7 +698,18 @@ function renderPanel(summary = summarize(state.rows)) {
   } else {
     $('map-aha').hidden = true;
   }
+  if (mode === 'overview') html += contextHTML(values().province || 'TH');
+  if (mode === 'district') {
+    const district = districtById(id);
+    if (district) html += contextHTML(`${district.province}/D/${district.id}`);
+  }
   view.innerHTML = html;
+  // The panel is rebuilt when an optional file arrives. Keep the active trend control focused.
+  if (focusedContext) {
+    const {contextView, trendChip} = focusedContext.dataset;
+    const selector = contextView ? `[data-context-view="${CSS.escape(contextView)}"]` : `[data-trend-chip="${CSS.escape(trendChip)}"]`;
+    view.querySelector(`#ctx-trend ${selector}`)?.focus({preventScroll: true});
+  }
   view.dataset.mode = mode;
   $('panel').dataset.mode = mode; // the product heading shows on the overview only (compact head, owner 2026-10-28)
   const key = `${mode}:${id}:${$('province').value}`;
@@ -1247,6 +1298,19 @@ function filterField(field, value) {
 }
 
 function onPanelAction(event) {
+  const contextControl = event.target.closest('#ctx-trend [data-context-view], #ctx-trend [data-trend-chip]');
+  if (contextControl) {
+    const {contextView, trendChip} = contextControl.dataset;
+    if (contextView) {
+      state.context.view = contextView;
+      state.context.chip = '';
+    } else {
+      state.context.chip = trendChip;
+    }
+    contextControl.focus({preventScroll: true});
+    renderPanel();
+    return;
+  }
   const target = event.target.closest('[data-action]');
   if (!target) return;
   const {action, id, value} = target.dataset;
