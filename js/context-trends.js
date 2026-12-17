@@ -18,10 +18,11 @@
  *   electricity-business     electricity-business.json     the same for businesses
  *   health-doctors            health-doctors.json           the country and provinces by year, 2015–2024
  *   health-nurses             health-nurses.json            the same years, with a definition break in 2022
+ *   health-latest             health-latest.json            optional totals from the latest report at each facility
  * A district reads its own population and its province for the rest, and the section says so. A view a place has no
  * figure for is not offered; a view still loading or that could not be loaded says so, and the switch stays.
  */
-import {chartHtml, tableHtml, chipsHtml, chipsOf, readings, dateLabel, isMeasured, trendFromPack, TREND_SCHEMA} from './shell/trend.js';
+import {chartHtml, tableHtml, chipsHtml, chipsOf, readings, dateLabel, spanLabel, numberText, isMeasured, trendFromPack, TREND_SCHEMA} from './shell/trend.js';
 
 /** Where Administrative Area publishes its trend files, relative to this page as every data fetch is. */
 export const AA_TREND = '../administrativearea/data/trend/';
@@ -51,6 +52,18 @@ const DEFINE = Object.freeze({
 /** The source each view names in the section's one source line (with the date the file was read). */
 const HEALTH_SOURCE = ['สำนักงานปลัดกระทรวงสาธารณสุข (รายงานทรัพยากรสาธารณสุข)',
   'Office of the Permanent Secretary, Ministry of Public Health (health-resource reports)'];
+const HEALTH_LATEST = Object.freeze({
+  'health-doctors': {coverage: 'withDoctors', counts: [
+    ['doctorsFullTime', 'แพทย์เต็มเวลา', 'Full-time doctors'],
+    ['doctorsPartTime', 'ไม่เต็มเวลา', 'Part-time doctors'],
+  ], overlap: [' (อาจนับซ้ำข้ามแห่ง)', ' (a doctor may be counted at more than one facility)']},
+  'health-nurses': {coverage: 'withNurses', counts: [
+    ['registeredNurses', 'พยาบาลวิชาชีพ', 'Registered nurses'],
+    ['technicalNurses', 'พยาบาลเทคนิค', 'Technical nurses'],
+  ], overlap: ['', '']},
+});
+const HEALTH_LATEST_SCHEMA = 'citymeter-health-latest/1';
+const REPORT_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SOURCE = Object.freeze({
   population: ['ทะเบียนราษฎร (CityMETER production)', 'civil register (CityMETER production)'],
   'births-deaths': ['กรมการปกครอง ผ่านสำนักงานสถิติแห่งชาติ', 'Department of Provincial Administration via the National Statistical Office'],
@@ -68,12 +81,18 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 export const provinceOf = at => (!at || at === 'TH' ? 'TH' : String(at).split('/')[0]);
 /** The file of a view: the population pack follows the province, every other view is one file. */
 export const contextFile = (view, at) => (view === 'population' ? `${AA_TREND}population-pack/${provinceOf(at)}.json` : `${AA_TREND}${view}.json`);
+/** The optional facility totals shared by the two workforce views. Other views never request it. */
+export const healthLatestFile = view => (Object.hasOwn(HEALTH_LATEST, view) ? contextFile('health-latest') : '');
 /** The address a view reads: the place itself for the population, its province for the rest (the country stays the country). */
 export const readAt = (view, at) => (view === 'population' ? (at || 'TH') : provinceOf(at));
 /** The trend file inside what was loaded: the population pack holds five measures (citymeter-trend-pack/1); this view reads `population`. */
 export const contextDoc = (view, json) => (view === 'population' ? trendFromPack(json, 'population') : json);
-/** A file is usable when it is the contract and names the measure the view expects. */
-export const validContext = (view, doc) => doc?.schema === TREND_SCHEMA && doc.measure?.id === view && Boolean(doc.areas) && typeof doc.areas === 'object';
+/** A file is usable when it has the expected contract and area map. */
+export function validContext(view, doc) {
+  if (!doc?.areas || typeof doc.areas !== 'object' || Array.isArray(doc.areas)) return false;
+  if (view === 'health-latest') return doc.schema === HEALTH_LATEST_SCHEMA;
+  return doc.schema === TREND_SCHEMA && doc.measure?.id === view;
+}
 
 const has = (doc, at) => (doc?.areas?.[at] || []).some(p => isMeasured(p[2]));
 /** The views a place offers, including only requested extras. Registered moves have no national figure. */
@@ -100,6 +119,50 @@ function levelLine(view, at, nameOf, e) {
   return at.includes('/D/') ? (e ? `${name} · province figures` : `ข้อมูลระดับจังหวัด · ${name}`) : name;
 }
 
+function healthLatestReading(docs, view, where, lang) {
+  const file = healthLatestFile(view);
+  if (!file) return null;
+  const doc = docs.get(file);
+  if (!validContext('health-latest', doc) || !Object.hasOwn(doc.areas, where)) return null;
+  const area = doc.areas[where];
+  if (!area || typeof area !== 'object' || Array.isArray(area)) return null;
+
+  const e = lang === 'en';
+  const {coverage, counts, overlap} = HEALTH_LATEST[view];
+  const hasCount = value => Number.isSafeInteger(value) && value >= 0;
+  const {snapFrom, snapTo} = area;
+  const period = REPORT_MONTH.test(snapFrom) && REPORT_MONTH.test(snapTo) && snapFrom <= snapTo
+    ? spanLabel(snapFrom, snapTo, lang)
+    : (e ? 'No dates reported' : 'ไม่มีวันที่ของรอบ');
+  const reported = area[coverage];
+  const units = e ? (reported === 1 ? 'facility with data' : 'facilities with data')
+    : (view === 'health-doctors' ? 'แห่งที่มีตัวเลข' : 'แห่ง');
+  const coverageText = hasCount(reported)
+    ? `${e ? 'from' : 'รวมจาก'} ${numberText(reported, lang)} ${units}`
+    : (e ? 'Reporting facility count unavailable' : 'ไม่ทราบจำนวนหน่วยบริการที่มีตัวเลข');
+  const workforce = counts.map(([key, th, en]) => {
+    const value = area[key];
+    const count = hasCount(value)
+      ? `${numberText(value, lang)} ${e ? (value === 1 ? 'person' : 'people') : 'คน'}`
+      : (e ? 'No data' : 'ไม่มีข้อมูล');
+    return `${e ? en : th} ${count}`;
+  }).join(' · ');
+  const title = e ? 'Latest reports from service units' : 'รอบล่าสุดที่หน่วยบริการรายงาน';
+  const details = `${coverageText} · ${e ? 'reporting months' : 'รอบ'} ${period}`;
+  const note = e
+    ? 'Report dates vary by facility. These totals cannot be compared as a single year in the annual chart.'
+    : 'วันที่ของรอบต่างกันตามแห่ง ยอดนี้เทียบเป็นปีเดียวกับกราฟรายปีไม่ได้';
+  const label = e ? 'Source for latest reports' : 'ที่มารอบล่าสุด';
+  const rawSourceName = e ? doc.source?.nameEn : doc.source?.name;
+  const sourceName = typeof rawSourceName === 'string' && rawSourceName.trim()
+    ? rawSourceName : (e ? 'Facility reports' : 'รายงานรายสถานพยาบาล');
+  const retrieved = dateLabel(doc.source?.retrievedAt, lang);
+  return {
+    html: `<p class="hint ctx-health-latest">${esc(`${title} (${details}): ${workforce}${overlap[e ? 1 : 0]}${e ? '. ' : ' · '}${note}`)}</p>`,
+    source: `${label}: ${sourceName}${retrieved ? ` ${e ? 'read' : 'อ่าน'} ${retrieved}` : ''}`,
+  };
+}
+
 /**
  * The section of a place (`at` = TH, a province code or `<PROVINCE>/D/<district>`): heading, the switch of views, the
  * view's question, sentence(s), chart, badge(s), the table behind “ดูเป็นตาราง”, the range chips, and one source line.
@@ -116,16 +179,20 @@ export function contextSection(docs, at, {view: id = '', chip = '', t = '', name
   const where = readAt(view.id, place);
   const doc = docs.get(file);
   const usable = validContext(view.id, doc) && has(doc, where);
+  const latest = healthLatestReading(docs, view.id, where, lang);
   if (!usable && view.id === 'population' && !pending.has(file) && !doc) return '';
   const switches = `<div class="trend-chips ctx-views" role="group" aria-label="${e ? 'Show' : 'แสดง'}">${viewsAt(place, extraViews).map(v => `<button type="button" class="trend-chip" data-context-view="${esc(v.id)}" aria-pressed="${v.id === view.id}">${esc(e ? v.label[1] : v.label[0])}</button>`).join('')}</div>`;
   const head = heading(e ? 'How the area has changed' : 'พื้นที่นี้เปลี่ยนไปอย่างไร',
     e ? 'one chart at a time, each in its own unit' : 'ทีละกราฟ แต่ละกราฟใช้หน่วยของตัวเอง');
   const open = `<section class="panel-section trend-section ctx-section" id="ctx-trend" data-ctx-view="${esc(view.id)}">${head}${switches}`;
+  const level = () => `<p class="hint ctx-level">${esc(levelLine(view.id, place, nameOf, e))}</p>`;
+  const sourceLine = value => `<p class="hint panel-foot ctx-source">${esc(value)}</p>`;
   if (!usable) {
     const line = pending.has(file) ? (e ? 'Loading…' : 'กำลังโหลด…')
       : failed.has(file) ? (e ? 'This view could not be loaded' : 'โหลดมุมมองนี้ไม่สำเร็จ')
         : (e ? 'No figure for this place in this view' : 'มุมมองนี้ไม่มีตัวเลขของพื้นที่นี้');
-    return `${open}<p class="hint trend-wait" role="status">${line}</p></section>`;
+    const supplemental = latest ? level() + latest.html + sourceLine(latest.source) : '';
+    return `${open}<p class="hint trend-wait" role="status">${line}</p>${supplemental}</section>`;
   }
   const c = chipFor(doc, where, chip);
   const question = e ? doc.display?.questionEn : doc.display?.question;
@@ -138,16 +205,18 @@ export function contextSection(docs, at, {view: id = '', chip = '', t = '', name
     ? `Source: ${srcEn}, read ${dateLabel(doc.source.retrievedAt, lang)}, via CityMETER Administrative Area · ${unit} · ${doc.boundary?.level === 'province' ? 'province outlines' : 'district and province outlines'} of the CityMETER base`
     : `ที่มา: ${src} อ่าน ${dateLabel(doc.source.retrievedAt, lang)} ผ่าน CityMETER Administrative Area · หน่วย ${unit} · ขอบเขต${doc.boundary?.level === 'province' ? 'จังหวัด' : 'อำเภอและจังหวัด'}ตามฐาน CityMETER`;
   return open
-    + `<p class="hint ctx-level">${esc(levelLine(view.id, place, nameOf, e))}</p>`
+    + level()
     + `<div class="trend" data-schema="${TREND_SCHEMA}" data-measure="${esc(doc.measure.id)}" data-scale="${esc(doc.display?.scale || 'landometer-series-10-v8')}">`
     + (question ? `<p class="trend-question">${esc(question)}</p>` : '')
     + read.summary
     + chartHtml(doc, where, {chip: c, lang, nameOf, t})
     + define
     + caveat
+    + (latest?.html || '')
     + read.badge
     + `<details class="trend-table-fold"><summary>${e ? 'Show as a table' : 'ดูเป็นตาราง'}</summary>${define}${tableHtml(doc, where, {chip: c, lang, nameOf})}</details>`
     + chipsHtml(doc, where, {chip: c, lang})
     + '</div>'
-    + `<p class="hint panel-foot ctx-source">${esc(source)}</p></section>`;
+    + sourceLine(latest ? `${source} · ${latest.source}` : source)
+    + '</section>';
 }
