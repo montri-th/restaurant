@@ -2,20 +2,22 @@
  * How the area has changed (time-series plan TS-68, at the owner's request): the context files CityMETER Administrative
  * Area publishes on the same Pages site, read with the shared trend module (citymeter-shell, js/shell/trend.js) the way
  * every demo reads a series. Context for the place, never a figure about a centre or a neighbourhood: the files count
- * people in the civil register, births, deaths and registered moves, people employed (a survey estimate) and the
- * electricity sold to homes and businesses. No file is read from production. The same file in Shopping Center and
- * Commercial District.
+ * people in the civil register, births, deaths and registered moves, people employed (a survey estimate), electricity
+ * sold to homes and businesses, and doctors and nurses counted by the health-resource survey. The module is shared
+ * byte for byte by eight demos, and the health views are opt-in.
  *
  * One chart at a time behind a switch, each view its own file and unit (never two series on one axis):
  *   population               population-pack/<PROVINCE>.json → `population`  the place itself (district, province or
  *                            country) by month, against the area above it
  *   births-deaths            births-deaths.json            the province by year from 2011, a flow read part by part
- *   moves                    moves.json                    the province by year from 2021 (no national figure: moves
+ *   moves                    moves.json                    the province by year from 2012 (no national figure: moves
  *                            between provinces cancel out)
  *   employment               employment.json               the province by year, the mean of four quarters of the
  *                            labour force survey (thousand people, an estimate)
  *   electricity-residential  electricity-residential.json  the province by year (GWh, PEA and MEA)
  *   electricity-business     electricity-business.json     the same for businesses
+ *   health-doctors            health-doctors.json           the country and provinces by year, 2015–2024
+ *   health-nurses             health-nurses.json            the same years, with a definition break in 2022
  * A district reads its own population and its province for the rest, and the section says so. A view a place has no
  * figure for is not offered; a view still loading or that could not be loaded says so, and the switch stays.
  */
@@ -32,6 +34,12 @@ export const CONTEXT_VIEWS = Object.freeze([
   {id: 'employment', label: ['ผู้มีงานทำ', 'People employed'], unit: ['พันคน', 'thousand people']},
   {id: 'electricity-residential', label: ['ไฟฟ้าบ้าน', 'Electricity, homes'], unit: ['ล้านหน่วย', 'GWh']},
   {id: 'electricity-business', label: ['ไฟฟ้ากิจการ', 'Electricity, businesses'], unit: ['ล้านหน่วย', 'GWh']},
+  {id: 'health-doctors', label: ['แพทย์', 'Doctors'], unit: ['คน', 'people'], extra: true,
+    caveat: ['นับจากหน่วยบริการที่ตอบแบบสำรวจทรัพยากรสาธารณสุข ไม่ใช่ทะเบียนแพทย์ทั้งหมด จำนวนขึ้นลงตามจำนวนหน่วยที่ตอบด้วย',
+      'Counted from the service units that answered the health-resource survey, not every registered doctor; the count moves with how many units answered']},
+  {id: 'health-nurses', label: ['พยาบาล', 'Nurses'], unit: ['คน', 'people'], extra: true,
+    caveat: ['นับจากหน่วยบริการที่ตอบแบบสำรวจทรัพยากรสาธารณสุข ไม่ใช่ทะเบียนพยาบาลทั้งหมด ตั้งแต่ปี 2565 ต้นทางรวมพยาบาลเทคนิค',
+      'Counted from the service units that answered the health-resource survey, not every registered nurse; from 2022 the source counts technical nurses too']},
 ]);
 
 /** The line under a view's chart and in its table that says what is counted (a definition, not a caveat). */
@@ -41,6 +49,8 @@ const DEFINE = Object.freeze({
 });
 
 /** The source each view names in the section's one source line (with the date the file was read). */
+const HEALTH_SOURCE = ['สำนักงานปลัดกระทรวงสาธารณสุข (รายงานทรัพยากรสาธารณสุข)',
+  'Office of the Permanent Secretary, Ministry of Public Health (health-resource reports)'];
 const SOURCE = Object.freeze({
   population: ['ทะเบียนราษฎร (CityMETER production)', 'civil register (CityMETER production)'],
   'births-deaths': ['กรมการปกครอง ผ่านสำนักงานสถิติแห่งชาติ', 'Department of Provincial Administration via the National Statistical Office'],
@@ -48,6 +58,8 @@ const SOURCE = Object.freeze({
   employment: ['สำนักงานสถิติแห่งชาติ การสำรวจภาวะการทำงานของประชากร', 'National Statistical Office, Labour Force Survey'],
   'electricity-residential': ['สำนักงานปลัดกระทรวงพลังงาน ฐาน กฟภ. และ กฟน.', 'Ministry of Energy, PEA and MEA figures'],
   'electricity-business': ['สำนักงานปลัดกระทรวงพลังงาน ฐาน กฟภ. และ กฟน.', 'Ministry of Energy, PEA and MEA figures'],
+  'health-doctors': HEALTH_SOURCE,
+  'health-nurses': HEALTH_SOURCE,
 });
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -64,10 +76,14 @@ export const contextDoc = (view, json) => (view === 'population' ? trendFromPack
 export const validContext = (view, doc) => doc?.schema === TREND_SCHEMA && doc.measure?.id === view && Boolean(doc.areas) && typeof doc.areas === 'object';
 
 const has = (doc, at) => (doc?.areas?.[at] || []).some(p => isMeasured(p[2]));
-/** The views a place offers: every view but the moves at the country, which has no national figure. */
-export const viewsAt = at => CONTEXT_VIEWS.filter(v => !(v.id === 'moves' && provinceOf(at) === 'TH'));
+/** The views a place offers, including only requested extras. Registered moves have no national figure. */
+export const viewsAt = (at, extra = []) => CONTEXT_VIEWS.filter(v =>
+  (!v.extra || extra.includes(v.id)) && !(v.id === 'moves' && provinceOf(at) === 'TH'));
 /** The view on show: the reader's choice where the place offers it, else the population. */
-export const viewFor = (at, id) => (viewsAt(at).find(v => v.id === id) || viewsAt(at)[0]);
+export function viewFor(at, id, extra = []) {
+  const views = viewsAt(at, extra);
+  return views.find(v => v.id === id) || views[0];
+}
 /** The reader's chip where the place offers it, else ten years where the file holds them, else everything. */
 export function chipFor(doc, at, chip) {
   const ids = chipsOf(doc, at);
@@ -91,17 +107,17 @@ function levelLine(view, at, nameOf, e) {
  * page's own section heading (title, hint) so the section reads as the rest of the panel. Empty when the place has no
  * reading in any loaded view and nothing is loading.
  */
-export function contextSection(docs, at, {view: id = '', chip = '', t = '', nameOf = a => a, lang = 'th', pending = new Set(), failed = new Set(),
+export function contextSection(docs, at, {view: id = '', chip = '', t = '', nameOf = a => a, lang = 'th', pending = new Set(), failed = new Set(), extraViews = [],
   heading = (title, hint) => `<div class="section-heading"><h3>${esc(title)}</h3><span class="hint">${esc(hint)}</span></div>`} = {}) {
   const e = lang === 'en';
   const place = at || 'TH';
-  const view = viewFor(place, id);
+  const view = viewFor(place, id, extraViews);
   const file = contextFile(view.id, place);
   const where = readAt(view.id, place);
   const doc = docs.get(file);
   const usable = validContext(view.id, doc) && has(doc, where);
   if (!usable && view.id === 'population' && !pending.has(file) && !doc) return '';
-  const switches = `<div class="trend-chips ctx-views" role="group" aria-label="${e ? 'Show' : 'แสดง'}">${viewsAt(place).map(v => `<button type="button" class="trend-chip" data-context-view="${esc(v.id)}" aria-pressed="${v.id === view.id}">${esc(e ? v.label[1] : v.label[0])}</button>`).join('')}</div>`;
+  const switches = `<div class="trend-chips ctx-views" role="group" aria-label="${e ? 'Show' : 'แสดง'}">${viewsAt(place, extraViews).map(v => `<button type="button" class="trend-chip" data-context-view="${esc(v.id)}" aria-pressed="${v.id === view.id}">${esc(e ? v.label[1] : v.label[0])}</button>`).join('')}</div>`;
   const head = heading(e ? 'How the area has changed' : 'พื้นที่นี้เปลี่ยนไปอย่างไร',
     e ? 'one chart at a time, each in its own unit' : 'ทีละกราฟ แต่ละกราฟใช้หน่วยของตัวเอง');
   const open = `<section class="panel-section trend-section ctx-section" id="ctx-trend" data-ctx-view="${esc(view.id)}">${head}${switches}`;
@@ -114,6 +130,7 @@ export function contextSection(docs, at, {view: id = '', chip = '', t = '', name
   const c = chipFor(doc, where, chip);
   const question = e ? doc.display?.questionEn : doc.display?.question;
   const define = DEFINE[view.id] ? `<p class="hint trend-define">${esc(e ? DEFINE[view.id].en : DEFINE[view.id].th)}</p>` : '';
+  const caveat = view.caveat ? `<p class="hint trend-define">${esc(view.caveat[e ? 1 : 0])}</p>` : '';
   const read = readings(doc, where, {chip: c, lang, nameOf});
   const unit = e ? view.unit[1] : view.unit[0];
   const [src, srcEn] = SOURCE[view.id];
@@ -127,6 +144,7 @@ export function contextSection(docs, at, {view: id = '', chip = '', t = '', name
     + read.summary
     + chartHtml(doc, where, {chip: c, lang, nameOf, t})
     + define
+    + caveat
     + read.badge
     + `<details class="trend-table-fold"><summary>${e ? 'Show as a table' : 'ดูเป็นตาราง'}</summary>${define}${tableHtml(doc, where, {chip: c, lang, nameOf})}</details>`
     + chipsHtml(doc, where, {chip: c, lang})
