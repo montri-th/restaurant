@@ -9,7 +9,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONTEXT_VIEWS, AA_TREND, contextFile, readAt, contextDoc, validContext, viewsAt, viewFor, contextSection} from '../js/context-trends.js';
+import {AA_TREND, contextFile, readAt, contextDoc, validContext, viewsAt, viewFor, contextSection} from '../js/context-trends.js';
 import {TREND_SCHEMA, TREND_PACK_SCHEMA} from '../js/shell/trend.js';
 
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
@@ -60,8 +60,9 @@ test('files: the population pack follows the province, the other views are one f
   assert.deepEqual([readAt('population', 'KKN/D/4001'), readAt('births-deaths', 'KKN/D/4001'), readAt('employment', 'TH')], ['KKN/D/4001', 'KKN', 'TH']);
   assert.ok(validContext('population', contextDoc('population', pack)));
   assert.ok(!validContext('moves', contextDoc('population', pack)), 'a file must name the view’s measure');
-  assert.deepEqual(viewsAt('TH').map(v => v.id), CONTEXT_VIEWS.map(v => v.id).filter(id => id !== 'moves'), 'the country has no moves');
-  assert.equal(viewsAt('KKN/D/4001').length, 6);
+  const defaults = ['population', 'births-deaths', 'moves', 'employment', 'electricity-residential', 'electricity-business'];
+  assert.deepEqual(viewsAt('TH').map(v => v.id), defaults.filter(id => id !== 'moves'));
+  assert.deepEqual(viewsAt('KKN/D/4001').map(v => v.id), defaults);
   assert.equal(viewFor('TH', 'moves').id, 'population', 'a view the place does not offer falls back to the population');
 });
 
