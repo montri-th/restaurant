@@ -89,7 +89,10 @@ export function countThresholds(max, n = RAMP_CLASSES) {
 
 const NUM = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 
-/** Count classes for measured totals (zero is measured_zero, never a ramp class). */
+/**
+ * Count classes for measured totals (zero is measured_zero, never a ramp class). Whole numbers: every class is closed at
+ * both ends, so a count equal to the upper end of its class takes the colour of that class.
+ */
 export function buildCountClasses(values, n = RAMP_CLASSES, {unit = 'ร้าน'} = {}) {
   const measured = (Array.isArray(values) ? values : []).filter(v => Number.isFinite(v) && v > 0);
   const max = measured.length ? Math.max(...measured) : 0;
@@ -97,7 +100,7 @@ export function buildCountClasses(values, n = RAMP_CLASSES, {unit = 'ร้า�
   const colors = classColors(n, COUNT_SCALE);
   const picks = intervals.map((_, i) => (intervals.length === 1 ? n - 1 : Math.round((i * (n - 1)) / (intervals.length - 1))));
   const classes = intervals.map((interval, i) => ({
-    index: picks[i], lower: interval.lower, upper: interval.upper, fill: colors[picks[i]], ink: inkFor(colors[picks[i]]),
+    index: picks[i], lower: interval.lower, upper: interval.upper, closed: true, fill: colors[picks[i]], ink: inkFor(colors[picks[i]]),
     label: interval.lower === interval.upper ? NUM.format(interval.lower) : `${NUM.format(interval.lower)}–${NUM.format(interval.upper)}`,
   }));
   return {scaleId: COUNT_SCALE.scaleId, unit, method: 'equal-interval', classCount: classes.length, max, classes,
@@ -154,6 +157,7 @@ export function rampAnchors(model) {
  * Resolve one value to its EVID-05 state and treatment.
  *  measured: finite nonzero → class fill · measured_zero: 0 → lowest fill + zero outline
  *  no_data: null fill (caller draws the hatch) · out_of_scope: nothing drawn
+ * A class with `closed` holds its upper end (every count class, the top density class); the others stop short of it.
  */
 export function classify(value, model, state = 'measured') {
   const scale = model?.scaleId === 'density.area' ? DENSITY_SCALE : COUNT_SCALE;
