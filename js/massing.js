@@ -163,6 +163,8 @@ export function shapeTile(tile, layer, {regions = [], hosts = [], radiusM, offse
   const toLonLat = ring => ring.map(([px, py]) => tileToLonLat(px, py, tile, extent));
   const regionRings = regions.map(toTile);
   const hostRings = hosts.map(h => toTile(Array.isArray(h) ? h : h.ring)), hostKeep = hosts.map(h => !Array.isArray(h) && Boolean(h.keepNested));
+  // {ring, joined: true}: drawn by the app, and still a building the points are joined to (a mall's site).
+  const hostJoined = hosts.map(h => !Array.isArray(h) && Boolean(h.joined));
   const hostInterior = hostRings.map(interiorPoint);
   const features = [], footprints = [], outlines = [], hiddenIds = new Set();
   let kept = 0, dropped = 0, ordinal = 0;
@@ -200,8 +202,12 @@ export function shapeTile(tile, layer, {regions = [], hosts = [], radiusM, offse
       if (!inFocus) return;
       if (hostRings.length) {
         const inner = interiorPoint(outer);
-        const covered = hostRings.some((host, hi) => ringsOverlap(outer, host, inner, hostInterior[hi]) && !(hostKeep[hi] && ringNestedIn(outer, host, inner)));
-        if (covered) { if (f.id != null) hiddenIds.add(f.id); dropped++; return; }
+        const over = hostRings.flatMap((host, hi) => (ringsOverlap(outer, host, inner, hostInterior[hi]) && !(hostKeep[hi] && ringNestedIn(outer, host, inner)) ? [hi] : []));
+        if (over.length) {
+          if (over.every(hi => hostJoined[hi])) footprints.push({id, osmId: f.id ?? null, outer: toLonLat(outer), holes: poly.holes.map(h => clipRingToBox(h, box)).filter(Boolean).map(toLonLat), height, base});
+          if (f.id != null) hiddenIds.add(f.id);
+          dropped++; return;
+        }
       }
       // Outer rings are clockwise and holes counter-clockwise (MVT, y-down), so the
       // same normal sign pushes outers outward and holes inward: the model encloses.

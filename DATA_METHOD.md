@@ -270,3 +270,11 @@ range choices, table, and source and retrieval date.
 - **Definitions:** moves count notifications recorded in house registers. A move can be between provinces, so the country
   view has no moves chart. Employment is a Labour Force Survey estimate averaged over four quarters where all four are available.
 - Missing values do not count as zero. A view with no data for the selected area offers no chart for that area.
+
+## 14. อาคารทั้งไซต์ของศูนย์
+
+- **สิ่งที่แสดง:** เมื่อเปิดร้านหรือสถานที่ในศูนย์ที่มีไซต์ตรวจแล้ว แผนที่วาดอาคารทุกหลังของไซต์นั้นเป็น 3 มิติในสีเดียวกัน ไม่ใช่เฉพาะหลังที่จุดของร้านตั้งอยู่
+- **แหล่ง:** จุดภายในอาคารละหนึ่งจุดจาก CityMETER · Shopping Center (`data/venue-sites.json` · 394 ไซต์ 5,764 จุด · ชีตวิจัยส่งออก 16 ธ.ค. 2569) จับกับอาคาร OpenStreetMap ของแผนที่ฐาน และอาคารของ CityMETER เฉพาะที่ OpenStreetMap ไม่มี
+- **กติกา:** ร้านที่อยู่ในอาคารของศูนย์ในทะเบียน Land ใช้รหัสศูนย์นั้น ร้านอื่นใช้อาคารที่จุดของร้านตั้งอยู่: ถ้าอาคารนั้นมีจุดไซต์ที่ตรวจแล้ว ร้านอยู่ในไซต์นั้น · ไม่จับคู่ด้วยชื่อหรือด้วยอาคารที่ใกล้ที่สุด · อาคารที่จุดของสถานที่อื่นตั้งอยู่ไม่ถูกนับเป็นของไซต์
+- **ขอบเขต:** ศูนย์ที่ยังไม่มีไซต์ตรวจแล้วแสดงเฉพาะอาคารที่จุดของศูนย์หรือของร้านตั้งอยู่ · ความสูงเป็นค่าของแผนที่ฐานหรือแบบจำลอง ใช้ดูภาพ ไม่ใช่ค่าที่วัด · ตำแหน่งยูนิตของร้านในศูนย์ไม่ได้วาด · ถ้าไฟล์ไซต์โหลดไม่ได้ หน้านี้ยังทำงานและแสดงอาคารเท่าที่มีเหมือนเดิม
+- **โค้ด:** `js/shell/venue-campus.js` (ชุดกลาง citymeter-shell 0.7.8 ไบต์เดียวกันทุกเดโม)

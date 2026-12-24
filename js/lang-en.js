@@ -103,6 +103,7 @@ export default {
     'อาคารที่เปิดอยู่': 'Open building',
     'อาคารของสถานที่': "Venue's building",
     'อาคารในทะเบียน Land': 'Building in the Land register',
+    'อาคารของศูนย์ทั้งไซต์': 'All buildings of the mall',
     'อาคารในทะเบียน Land ที่จุดของร้านเหล่านี้ตก': 'Building in the Land register where these restaurants\' points fall',
     'อาคารที่จุดของร้านในแผงนี้ตกมากที่สุด': "The building where most of this panel's restaurant points fall",
     'ประเภทร้าน (สีและรูปทรง)': 'Restaurant types (colour and shape)',

@@ -77,6 +77,7 @@ import {installProvinceLayers, buildProvinceModel, provinceBounds, PROVINCE_FILL
 import {buildOverview, buildAreaProfile, buildDistrictProfile, buildStoreDetail, buildVenueProfile, buildBuildingProfile, areaCharacter} from './profile-model.js';
 import {renderOverview, renderBrandHead, overviewList, renderArea, renderDistrict, renderVenue, renderBuilding, renderStore, renderFilterChips, link, esc, num, dec, dens, thaiDate, heading} from './panel.js';
 import {joinRows, venueBuildings, buildingVenues, resolveBuilding, venueNeighbours, venueRegion, containsPoint, wholeBuilding} from './building-join.js';
+import {installSiteCampus} from './shell/venue-campus.js';
 import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE, SOURCE_ID} from './map-style.js';
 import {streetView, streetLines, namedStreetLines, aimCamera} from './outbound.js';
 import {installMassing, outerRings} from './massing.js';
@@ -181,6 +182,7 @@ function storeLand() {
  */
 const buildingFocus = () => {
   const h = currentLand();
+  if (state.campus?.features().length) return true;
   if (h) return h.fp >= 0 && state.land.buildings.has(h.fp);
   if (outletLand() || storeLand() || currentBuilding()) return true;
   const v = currentVenue();
@@ -229,7 +231,7 @@ function applyTheme() {
 }
 
 function disposeSpatial() {
-  for (const k of ['xray', 'registerLayer', 'landBuildings', 'buildings', 'massing', 'pins']) { try { state[k]?.dispose(); } catch (e) { console.warn('dispose', k, e); } state[k] = null; }
+  for (const k of ['campus', 'xray', 'registerLayer', 'landBuildings', 'buildings', 'massing', 'pins']) { try { state[k]?.dispose(); } catch (e) { console.warn('dispose', k, e); } state[k] = null; }
   state.areaLayers = null; state.provinceLayers = null;
 }
 
@@ -1111,10 +1113,11 @@ function applyJoin() {
   refreshJoin();
   const n = state.massing?.setHighlight(highlightIds()) || 0;
   // The legend's "อาคารของสถานที่" entry shows whenever a building is drawn in the data colour.
-  state.blueBuildings = n > 0 || (state.buildings?.displayedFeatures() || []).length > 0 || (state.landBuildings?.displayedFeatures() || []).length > 0;
+  const site = (state.campus?.features() || []).length > 0;
+  state.blueBuildings = site || n > 0 || (state.buildings?.displayedFeatures() || []).length > 0 || (state.landBuildings?.displayedFeatures() || []).length > 0;
   document.querySelector('.map-panel')?.classList.toggle('has-venue-building', state.blueBuildings);
   const label = $('legend-building-label');
-  if (label) label.textContent = currentLand() || outletLand() || storeLand() ? 'อาคารในทะเบียน Land' : currentBuilding() || pointBuildingIds().length ? 'อาคารที่เปิดอยู่' : 'อาคารของสถานที่';
+  if (label) label.textContent = site ? 'อาคารของศูนย์ทั้งไซต์' : currentLand() || outletLand() || storeLand() ? 'อาคารในทะเบียน Land' : currentBuilding() || pointBuildingIds().length ? 'อาคารที่เปิดอยู่' : 'อาคารของสถานที่';
   if (['venue', 'store'].includes(state.panel.mode) && panelSpatialSig() !== state.renderedSig) renderPanel();
   // The building of a store or outlet is known only after the join (0.8.4): when it changes, the occlusion scene and
   // the x-ray follow at once — a store re-renders its panel, which redraws them; an outlet does not (seen live:
@@ -1628,10 +1631,13 @@ function updateSpatialLayers() {
   const anchorFeatures = focusFeatures.length ? focusFeatures : (state.selectedDistrict && !reg ? [districtById(state.selectedDistrict)?.feature].filter(Boolean) : []);
   const anchors = region ? [[(region[0][0] + region[2][0]) / 2, (region[0][1] + region[2][1]) / 2]]
     : anchorFeatures.length ? anchorFeatures.map(f => featureBounds(f, maplibregl.LngLatBounds).getCenter().toArray()) : [state.map.getCenter().toArray()];
+  // The mall's whole site joins the building its register or the venue list already draws (that one keeps its place).
+  state.campus?.update({places: campusPlaces(), hosts: [...hostFeatures, ...landFeatures].flatMap(outerRings)});
   // Host rings for the massing: venue buildings and LOD2 Land outlines/parts drop every tile building they overlap; a
   // LOD1 Land outline (one OpenStreetMap block) keeps the towers drawn inside it (keepNested).
   const massingHosts = [...hostFeatures.flatMap(outerRings),
-    ...landFeatures.flatMap(f => outerRings(f).map(ring => (f.properties?.geometry_role === 'land_host_building' && !f.properties?.pieces ? {ring, keepNested: true} : ring)))];
+    ...landFeatures.flatMap(f => outerRings(f).map(ring => (f.properties?.geometry_role === 'land_host_building' && !f.properties?.pieces ? {ring, keepNested: true} : ring))),
+    ...(state.campus?.rings() || []).map(ring => ({ring, joined: true}))];
   // The open store's box goes first: the massing keeps at most 9 tiles, in the order the regions come.
   const storeBox = region ? null : storeRegion();
   state.massing?.update({regions: region ? [region] : [...(storeBox ? [storeBox] : []), ...focusFeatures.flatMap(outerRings)], hosts: massingHosts, anchors, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
@@ -1650,6 +1656,32 @@ function updateSpatialLayers() {
   state.pins?.layout();
 }
 
+/**
+ * What js/shell/venue-campus.js looks for a mall site at: the mall of the Land register being looked at (its id is the site
+ * file's), else the points of the open store, the open outlet, the stores of the open building or venue.
+ */
+function campusPlaces() {
+  const {mode, id} = state.panel, host = currentLand() || outletLand() || storeLand();
+  if (campusPlaces.key !== `${mode}|${id}`) { campusPlaces.key = `${mode}|${id}`; state.moved = false; }
+  const at = (key, lon, lat, area, siteId = '') => ({id: String(siteId || key), ...(siteId ? {siteId} : {}), label: '', lon, lat, province: areaById(String(area || ''))?.province || '', rowIds: [String(key)]});
+  if (host?.ds === 'shopping' && Number.isFinite(host.lon) && Number.isFinite(host.lat)) return [at(host.id, host.lon, host.lat, host.area, host.id)];
+  if (mode === 'land') return [];
+  if (mode === 'outlet') { const o = state.register?.byId.get(id); return o?.hasPoint ? [at(o.id, o.longitude, o.latitude, o.area)] : []; }
+  const rows = mode === 'store' ? [rowById(id)] : mode === 'building' ? currentBuilding()?.rows || [] : mode === 'venue' ? state.scopeRows.filter(r => r.venue?.id === id) : [];
+  return rows.filter(r => r && hasPoint(r)).slice(0, 60).map(r => at(r.id, r.longitude, r.latitude, r.area));
+}
+/** The site arrived after the camera did: frame it once it is whole, never after the reader has moved the map. */
+function onCampus() {
+  updateSpatialLayers();
+  clearTimeout(onCampus.timer);
+  const id = `${state.panel.mode}|${state.panel.id}`;
+  if (onCampus.id !== id) { onCampus.id = id; onCampus.n = 0; }
+  onCampus.timer = setTimeout(() => {
+    if (!state.map || state.moved || onCampus.id !== `${state.panel.mode}|${state.panel.id}` || onCampus.n >= 3 || !state.campus?.features().length) return;
+    onCampus.n++; frameVenue();
+  }, 450);
+}
+
 /** Buildings drawn at venue level: the open Land host's, else the venue's official host buildings. */
 /** OpenStreetMap focus buildings as x-ray features (the massing's original outlines and tile heights). */
 function massingFeatures(ids) {
@@ -1657,8 +1689,14 @@ function massingFeatures(ids) {
   return (state.massing?.buildings() || []).filter(b => set.has(b.id)).map(b => ({type: 'Feature', id: b.id,
     geometry: {type: 'Polygon', coordinates: [b.outer, ...(b.holes || [])]}, properties: {display_base_m: b.base || 0, display_height_m: Math.max(b.height || 3, (b.base || 0) + 1), render_as: 'extrusion'}}));
 }
-/** The focus building(s) as extrusion features for the x-ray, the occlusion targets and the camera frame (see buildingFocus). */
+/** The focus building(s) as extrusion features for the x-ray, the occlusion targets and the camera frame (see buildingFocus):
+ * in a mall with a checked site the whole site, with the building its register or the venue list draws. */
 function focusBuildingFeatures() {
+  const site = state.campus?.features() || [];
+  if (!site.length) return ownBuildingFeatures();
+  return [...[...(state.landBuildings?.displayedFeatures() || []), ...(state.buildings?.displayedFeatures() || [])].filter(f => f.properties?.render_as === 'extrusion'), ...site];
+}
+function ownBuildingFeatures() {
   const extrusion = f => f.properties?.render_as === 'extrusion';
   if (currentLand() || outletLand() || storeLand()) return (state.landBuildings?.displayedFeatures() || []).filter(extrusion);
   const b = currentBuilding();
@@ -1764,6 +1802,9 @@ function installSpatialLayers() {
     tileUrl: t => (state.tileTemplate ? state.tileTemplate.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y) : ''),
     onResult: result => { state.massingResult = result; $('map-status').dataset.massing = `${result.features || 0}`; applyJoin(); },
   });
+  // The whole campus of the mall being looked at, or of the mall the open store or outlet stands in: every building of its
+  // checked site (js/shell/venue-campus.js).
+  state.campus = installSiteCampus(map, {fetchJSON, beforeId: MASSING_BEFORE, colors: hostColors, onChange: () => onCampus(), onError: e => console.warn('Venue sites unavailable', e?.message || e)});
   try { state.xray = installVenueXray(map, {beforeId: MASSING_BEFORE}); }
   catch (e) { state.xray = null; console.warn('Venue x-ray unavailable', e); }
   state.pins = installRestaurantPins(map, $('map'), {
@@ -1874,6 +1915,7 @@ function initMap() {
     });
     state.map.on('mouseout', () => { state.areaLayers?.hover(''); });
     state.map.on('style.load', installSpatialLayers);
+    state.map.on('movestart', e => { if (e.originalEvent) state.moved = true; });
     // Phones: the attribution starts folded behind its (i) button (MapLibre unfolds it until the first move);
     // the credits stay one tap away and the map keeps its space (owner 2026-10-28 20:06).
     state.map.once('load', () => { if (mobilePortrait()) foldAttribution(state.map); });
