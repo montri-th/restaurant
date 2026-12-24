@@ -106,8 +106,10 @@ test('evidence and status classes reconcile with the register meta; closures are
 
 test('no private research links ship: every source and web URL is public https', () => {
   const {raw} = setup();
-  const urls = [...raw.urls, ...raw.brands.map(b => b.web), ...raw.companies.map(c => c.web), ...raw.brands.map(b => b.reported?.source)].filter(Boolean);
+  const urls = [...raw.urls.filter(u => typeof u === 'string'), ...raw.brands.map(b => b.web), ...raw.companies.map(c => c.web), ...raw.brands.map(b => b.reported?.source)].filter(Boolean);
   assert.ok(urls.length > 1000);
+  // An entry without a link names the site and why (scripts/contact_rule.py); it keeps its place in the table.
+  for (const u of raw.urls.filter(u => typeof u !== 'string')) assert.deepEqual([/^[a-z0-9.-]+$/.test(u.site), ['telephone', 'email', 'line_id', 'account_handle'].includes(u.withheld), Object.keys(u).length], [true, true, 2]);
   for (const u of urls) { assert.match(u, /^https:\/\//, u); assert.ok(!PRIVATE.test(u), u); }
   for (const f of ['data/chains.json', 'data/land.json', 'data/land-buildings.geojson', 'data/restaurants.json']) assert.ok(!PRIVATE.test(readBytes(f).toString('utf8')), f);
 });
@@ -227,12 +229,13 @@ test('land.json publishes “in” relations only (inside or within 10 m, drawn 
   for (const h of land.hosts) { assert.ok(['shopping', 'hotel', 'office'].includes(h.ds)); assert.ok(h.fp >= 0 && land.buildings.has(h.fp), h.id); assert.ok(landTypeTh(h.ds, h.type)); }
 });
 
-test('Land hosts link to sheet venues by the CityMETER venue uuid only', () => {
+test('Land hosts name their sheet venue by the sheet’s own id, written only where both record the same CityMETER centre', () => {
   const {land, data} = setup();
-  const byUuid = new Map(land.hosts.filter(h => h.uuid).map(h => [h.uuid, h]));
-  const linked = data.venues.filter(v => v.uuid && byUuid.has(v.uuid));
-  assert.ok(linked.length >= 20, `${linked.length} venues`);
-  for (const v of linked) assert.equal(byUuid.get(v.uuid).ds, 'shopping');
+  const venueById = new Map(data.venues.map(v => [v.id, v])), named = land.hosts.flatMap(h => (h.venues || []).map(id => [id, h]));
+  assert.ok(named.length >= 20, `${named.length} venues`);
+  assert.equal(new Set(named.map(([id]) => id)).size, named.length, 'a sheet venue has one host');
+  for (const [id, h] of named) { assert.ok(venueById.has(id), id); assert.equal(h.ds, 'shopping'); }
+  assert.ok(land.hosts.every(h => !('uuid' in h)) && data.venues.every(v => !('uuid' in v)), 'the centre’s id inside CityMETER is not published');
 });
 
 test('Land profile: rows in the building, the 100 m ring outside it, register outlets apart', () => {
@@ -271,7 +274,7 @@ test('register and Land views: one provenance line each (dataset · source · da
     outlet: renderOutlet({reg, outlet, area: index.byId.get(outlet.area), land: landOfOutlet(land, outlet.id), sameBrand: [], group: data.groups[outlet.group]}),
     land: renderLand({land, profile, around: [], groups: data.groups, index, chains: chainsOf([...profile.rows.in, ...profile.outlets.in], chains, Infinity)}),
   };
-  // Owner 2026-11-03 11:04 “ไม่แสดง caveats”: no limitation sentence anywhere in a view (the unit is defined, not hedged).
+  // At the owner's request of 2026-11-03: no limitation sentence anywhere in a view (the unit is defined, not hedged).
   const caveats = /ไม่ได้ยืนยัน|ยังไม่ยืนยัน|ไม่ใช่จำนวน|ไม่ใช่ผล|ไม่ใช่การยืนยัน|ไม่ได้แปลว่า|ไม่นำมาบวกกัน|ละเอียดราว|คนละหน่วย|อยู่ในตัวเลข|ไม่ใช่ทุกร้าน/g;
   for (const [name, html] of Object.entries(views)) {
     const t = text(html);

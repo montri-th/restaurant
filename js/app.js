@@ -46,7 +46,7 @@
  * Two more data sets (release 0.3, owner request 2026-10-28), loaded after the first paint:
  *   chain register (data/chains.json, js/register.js) — the national register of chain outlets. Its unit
  *     (one outlet_id per listed branch) differs from the snapshot's (one overlay observation), so its numbers
- *     are never added to the snapshot's. Both are drawn on one map (owner 2026-10-28: “แสดงร่วมกัน”): every
+ *     are never added to the snapshot's. Both are drawn on one map (at the owner's request of 2026-10-28): every
  *     outlet as a dot from city zoom, the snapshot's frames, labels, dots, massing and buildings in every view;
  *     panel modes chains | chain | company | outlet highlight the register selection on top of that.
  *   Land join (data/land.json + land-buildings.geojson, js/land.js) — registry Land hosts (shopping centres,
@@ -114,7 +114,7 @@ const state = {
   // Chain register (data/chains.json — loaded with the snapshot since 0.6.0: one population) and the Land join
   // (data/land.json + land-buildings.geojson, after the first paint or before it when the URL opens a Land view).
   register: null, land: null, landGeo: null, extras: null, extrasState: 'idle', registerLayer: null, landBuildings: null,
-  landByUuid: new Map(), venueLand: new Map(), landVenue: new Map(), nationalOf: new Map(), snapshotOf: new Map(), registerShown: 0,
+  venueLand: new Map(), landVenue: new Map(), nationalOf: new Map(), snapshotOf: new Map(), registerShown: 0,
   chains: null, chainGroups: new Map(), // one chain index across both sheets (js/chains.js); register brand id → derived food type
   showRegister: true, // every chain outlet as a pin from city zoom (map chip “หมุดสาขา”; ?rdots=0 hides them)
 };
@@ -343,8 +343,7 @@ function loadExtras() {
       try { state.landGeo = landGeo.value; state.land = decodeLand(land.value, landGeo.value); } catch (e) { state.land = null; console.warn('Land join', e); }
       if (state.land) registerExtraNames({land: state.land});
     } else { partial('land'); console.warn('Land join', land.reason || landGeo.reason || 'invalid building outlines'); }
-    // Points that lay within 10 m of their Land building are drawn inside it (owner 2026-10-28 “จุดร้านอาหารที่ตกริม ๆ
-    // ให้รวบเข้าตึกนั้น”): outlets before the register layer is built, rows before the map re-sends them (`snapped`).
+    // Points that lay within 10 m of their Land building are drawn inside it (at the owner's request of 2026-10-28): outlets before the register layer is built, rows before the map re-sends them (`snapped`).
     if (state.register && state.land) applyOutletDisplay(state.land, state.register.byId);
     state.rowsSnapped = state.land ? applyRowDisplay(state.land, state.rowById) : 0;
     linkExtras();
@@ -356,14 +355,14 @@ function loadExtras() {
 }
 
 /**
- * Links between the data sets, by id only: a sheet venue ↔ a Land shopping host by the CityMETER venue uuid both
- * record; a snapshot brand candidate → the register brands its sheet row names (01_BRANDS.national_brand_ids).
+ * Links between the data sets, by id only: a sheet venue ↔ the Land shopping host that names it (`hosts[].venues`,
+ * written by scripts/build-land.py where both record the same CityMETER shopping centre); a snapshot brand candidate → the register brands its sheet row names (01_BRANDS.national_brand_ids).
  */
 function linkExtras() {
-  state.landByUuid = new Map((state.land?.hosts || []).filter(h => h.uuid).map(h => [h.uuid, h]));
+  const hostOf = new Map((state.land?.hosts || []).flatMap(h => (h.venues || []).map(id => [id, h])));
   state.venueLand = new Map(); state.landVenue = new Map();
   for (const v of state.data.venues) {
-    const h = v.uuid ? state.landByUuid.get(v.uuid) : null;
+    const h = hostOf.get(v.id);
     if (h) { state.venueLand.set(v.id, h); if (!state.landVenue.has(h.id)) state.landVenue.set(h.id, v); }
   }
   state.nationalOf = new Map(); state.snapshotOf = new Map();
@@ -539,7 +538,7 @@ function placeExtras(place, areaIds) {
   return renderLandHostsIn(landHostsIn(areaIds, {limit: 8}), {boundary: `host ใน${place}`});
 }
 
-/** Venue: the Land host recording the same CityMETER venue uuid. */
+/** Venue: the Land host that names it (`hosts[].venues`). */
 function venueExtras(id) {
   const h = state.venueLand.get(id);
   return h ? renderLandHostsIn([landEntry(h.fp, h)], {title: 'สถานที่นี้ในทะเบียน Land', boundary: `อาคารของ ${h.name}`}) : '';
@@ -1066,8 +1065,7 @@ function panelSpatialSig() {
 }
 
 /**
- * The building an open store's or outlet's point falls in (0.8.4, owner 2026-11-03 10:58 “หลายอาคารที่มีแบรนด์ผูกอยู่
- * ก็ไม่ highlight”): when the point is in no Land building and the store's venue has no official host building, the
+ * The building an open store's or outlet's point falls in (0.8.4, at the owner's request of 2026-11-03): when the point is in no Land building and the store's venue has no official host building, the
  * drawn OpenStreetMap building it falls in (display-time join, ground-standing first) — the whole building: every part
  * of a building OpenStreetMap maps with parts, else the footprint and the parts stacked on it (wholeBuilding) — as
  * massing ids. It is the building being looked at: data colour, two-point camera and x-ray, like a Land building.
@@ -1168,7 +1166,7 @@ function frameVenue({instant = false} = {}) {
     const sheet = sheetOpen() ? Math.max(0, Math.round(window.innerHeight - $('panel').getBoundingClientRect().top)) || Math.round(ch * 0.5) : 0;
     if (phone) {
       // A phone fits the building (footprint and roof) to the strip of map between its chip row and its half
-      // sheet (owner 22:33 “zoom to fit to viewport เสมอ”): the strip is the camera's padding, so the centre sits
+      // sheet (at the owner's request): the strip is the camera's padding, so the centre sits
       // in it, and the fit is tested against the same strip plus a small margin.
       const strip = {top: 104, bottom: sheet + 16, left: 0, right: 0};
       const padding = {top: 6, bottom: 6, left: 20, right: 20};
@@ -2078,7 +2076,7 @@ const KNOWN_PARAMS = ['search', 'group', 'food', 'price', 'size', 'province', 'b
 
 function restoreFromURL() {
   const p = nav.read();
-  // The overview opens on a lens (owner 2026-11-03 “สลับดูได้ 3 มุม”): a bare URL takes the default, ?lens= names one.
+  // The overview opens on a lens (at the owner's request of 2026-11-03): a bare URL takes the default, ?lens= names one.
   const lensParam = p.get('lens') || (![...p.keys()].some(k => KNOWN_PARAMS.includes(k)) ? DEFAULT_LENS : '');
   const preset = lensFilters(lensParam);
   if (preset) for (const [k, v] of Object.entries(preset)) if (!p.has(k) && [...$(k).options].some(o => o.value === v)) $(k).value = v;
@@ -2114,7 +2112,7 @@ function restoreFromURL() {
 const EXTRA_PARAMS = ['land'];
 
 /**
- * Street View that looks at the place (owner 2026-11-03 “หันกล้องไปให้เจอหน้าร้านทุกครั้ง”): when a link that aims is
+ * Street View that looks at the place (at the owner's request of 2026-11-03): when a link that aims is
  * used, stand on the street the place's name or address mentions (`transportation_name`) when it is about as near as the
  * nearest street, else on the nearest street of the map's own road data (`transportation`, the tiles on screen), and
  * turn toward the point. Placed at use time because the panel renders before the camera has flown in and the tiles
@@ -2304,7 +2302,7 @@ async function init() {
     for (const r of state.data.rows) if (r.size) sizeCounts[r.size]++;
     options('size', SIZE_BANDS.filter(b => sizeCounts[b] > 0).map(b => [b, `${SIZE_SHORT[b]} (${num(sizeCounts[b])})`]));
     $('size').closest('label').hidden = !state.segments;
-    // Food taxonomy (0.9.2, owner 2026-11-03 16:59 “เปิดให้ทุกคนเห็นตอนนี้”): offered only when the segments attached.
+    // Food taxonomy (0.9.2, at the owner's request of 2026-11-03): offered only when the segments attached.
     $('food').closest('label').hidden = !(state.segments && FOOD.groups.length && foodOptions(state.data.rows));
     const groupCounts = new Map();
     for (const r of state.data.rows) groupCounts.set(r.groupId, (groupCounts.get(r.groupId) || 0) + 1);

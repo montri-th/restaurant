@@ -4,8 +4,8 @@
 Inputs (internal, never committed):
   --chain-dump   JSON dump of “CityMETER Chain Restaurants Thailand — Research Master” (scripts/xlsx-dump.py):
                  02_STORES, 01_BRANDS, 03_COMPANIES, 08_COVERAGE, 00_README
-  --provinces    directory of CityMETER production province boundaries (one JSON per province id, as returned by
-                 /api/v2/citymeter-v3/restaurant/info/geom/{id}/PROVINCE) + manifest.json (id, code, abbr, names)
+  --provinces    directory of CityMETER production province boundaries (one JSON per province, saved by
+                 scripts/fetch-provinces.py) + manifest.json (id, code, abbr, names)
   --areas        data/areas.geojson (subdistrict frames of the seven covered provinces)
   --brand-logos  data/brand-logos.json (verified logo files already shipped; reused by sha256 only)
   --logo-files   (optional, since 0.7.1) the register's logo folder as downloaded from Drive: a file is shipped only when
@@ -19,9 +19,12 @@ count of open shops”). Nothing is merged, moved or upgraded: names, coordinate
 register; derived fields (province / subdistrict by point-in-polygon, evidence / status / coordinate classes) say how
 they were derived. Outlets without a selected coordinate stay without one (never a host or map centroid).
 """
-import argparse, collections, difflib, json, os, re, unicodedata
+import argparse, collections, difflib, json, os, re, sys, unicodedata
 from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from publication_filter import clean  # noqa: E402  (contact data and service addresses never reach a published file)
 
 # Workspace documents never reach the page: Google Drive / Docs files and (2026-11-10) Lark / Feishu share links — the
 # register keeps such a link as its source (e.g. a brand's branch list shared as a Lark Base view), the page shows none.
@@ -268,7 +271,7 @@ def main():
             'web': public_url(b.get('official_website')) or public_url(b.get('source_url')),
             'completeness': text(cov.get('national_completeness_attested')) or text(b.get('national_completeness_status')),
             'coverage': text(cov.get('coverage_status')) or text(b.get('coverage_status')),
-            'gaps': text(cov.get('remaining_gaps'))[:400], 'checked': text(cov.get('checked_on') or b.get('checked_on'))[:10],
+            'checked': text(cov.get('checked_on') or b.get('checked_on'))[:10],
             'logo': key, 'reported': reported, 'outlets': 0, 'withPoint': 0,
         })
     missing_brand = sorted({text(r.get('brand_id')) for r in stores} - set(brand_index))
@@ -370,7 +373,7 @@ def main():
     os.makedirs(os.path.join(a.out, 'data'), exist_ok=True)
     path = os.path.join(a.out, 'data', 'chains.json')
     with open(path, 'w', encoding='utf-8') as fh:
-        json.dump(data, fh, ensure_ascii=False, separators=(',', ':'))
+        json.dump(clean(data, 'data/chains.json'), fh, ensure_ascii=False, separators=(',', ':'))
     print('chains.json', os.path.getsize(path), json.dumps(meta['stats'], ensure_ascii=False), 'logos', len(logo_links), 'brands', len(brand_records), 'companies', len(companies))
     # Register brand ids join the brand logo registry (same verified files, matched by sha256; lookup stays by id).
     have = {x['id'] for x in logos.get('brands', [])}
@@ -378,7 +381,7 @@ def main():
     logos['brands'] = sorted(logos.get('brands', []) + added, key=lambda x: x['id'])
     logos.setdefault('meta', {})['registerLinks'] = {'added': len(added), 'rule': 'register brand ids linked to an already verified file whose sha256 equals 01_BRANDS.logo_sha256 of the chain register'}
     with open(os.path.join(a.out, 'data', 'brand-logos.json'), 'w', encoding='utf-8') as fh:
-        json.dump(logos, fh, ensure_ascii=False, separators=(',', ':'))
+        json.dump(clean(logos, 'data/brand-logos.json'), fh, ensure_ascii=False, separators=(',', ':'))
     print('brand-logos.json register links added', len(added))
 
 if __name__ == '__main__':

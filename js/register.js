@@ -43,13 +43,14 @@ export function decodeRegister(json, index = null) {
     const a = area && index ? index.byId.get(area) : null;
     const p = provinces[c.prov[i]] || null;
     const brand = brands[c.brand[i]];
+    const from = urls[c.src[i]] || ''; // a link, or {site, withheld} where the link itself carries a contact detail
     const o = {
       index: i, id: c.id[i], name: c.name[i] || '', brand, company: companies[c.company[i]] || null,
       longitude: c.lon[i], latitude: c.lat[i], hasPoint: Number.isFinite(c.lat[i]) && Number.isFinite(c.lon[i]),
       province: p?.code || '', provinceTh: p?.th || '', provinceBy: c.provBy[i] === 1 ? 'point' : c.provBy[i] === 2 ? 'text' : '',
       area, district: a?.district || '', coveredProvince: a?.province || '',
       evidence: EVIDENCE[c.ev[i]] || 'primary', status: STATUS[c.st[i]] || 'listed', geo: GEO[c.geo[i]] || '',
-      floor: c.floor[i] || '', zone: c.zone?.[i] || '', unit: c.unit[i] || '', address: c.addr[i] || '', source: urls[c.src[i]] || '', checked: c.checked[i] || '',
+      floor: c.floor[i] || '', zone: c.zone?.[i] || '', unit: c.unit[i] || '', address: c.addr[i] || '', source: typeof from === 'string' ? from : '', sourceSite: from.site || '', checked: c.checked[i] || '',
     };
     o.haystack = lower([o.name, brand?.name, o.company?.name, o.address].filter(Boolean).join(' '));
     o.nameLower = lower(o.name);

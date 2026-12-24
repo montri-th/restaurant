@@ -19,7 +19,7 @@ const setup = () => {
   return ctx;
 };
 
-// Owner 2026-11-03 11:04 “ไม่แสดง caveats” (0.9.0): no limitation sentence in a view; provenance and the word อนุมาน stay.
+// At the owner's request of 2026-11-03 (0.9.0): no limitation sentence in a view; provenance and the word อนุมาน stay.
 const CAVEATS = /ไม่ใช่ยอดขาย|ไม่ได้ยืนยัน|ยังไม่ยืนยัน|ไม่ใช่ราคา 0|ไม่ได้แปลว่า|ไม่ใช่ผลรังวัด|ตามแหล่ง|อยู่ในตัวเลข|ไม่ใช่ร้านทั้งหมด|ศูนย์ที่วัดได้|อันดับเฉพาะพื้นที่/;
 
 test('every panel view ends with dataset · source · date · boundary, and carries no caveat (0.9.0)', () => {

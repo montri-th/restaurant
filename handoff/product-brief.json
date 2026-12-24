@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-brief",
   "productId": "citymeter-restaurants",
-  "productVersion": "0.13.22",
+  "productVersion": "0.13.23",
   "updatedOn": "2026-11-10",
   "datasetCheckedOn": "2026-10-22 (restaurants) · register 2026-10-25/31, read back 2026-10-30, workbook read 2026-11-03 · classification 2026-11-02 (unreviewed; chain size, price tiers and — by owner decision 2026-11-03 16:59 — the food taxonomy labelled อนุมาน) · Land join 2026-11-03",
   "language": "th",
@@ -87,7 +87,7 @@
       "scripts/build-provinces.py + 70 PROVINCE receipts"
     ],
     "release070": [
-      "one vocabulary (owner 2026-10-29 23:39 “ตอนนี้เวบยังแยกร้านทะเบียนร้านเครืออยู่เลย เลิกซะที … ปรับใหม่ให้ search / filter / คำนวณ / aggregate รวมกันทั้งสองตาราง · เอา logo + brand ขึ้นก่อนชื่อสาขา ทั้ง map ป้าย และ side bar · ข้อความใน side bar ให้กระชับ · google search AI mode, streetview, search ด้วย context”): no register framing in the main flow — ‘สาขาในทะเบียน’, ‘ทะเบียนร้านเครือ · ทั่วประเทศ’, ‘ดูทะเบียนร้านเครือ’ and the split line ‘ร้าน = N + M’ are gone from tiles, Ahas, hints, legends, chips and lists; an outlet's meta line says ‘สาขาเครือ’; the two sheets are told apart in the provenance line only",
+      "one vocabulary (at the owner's request of 2026-10-29): no register framing in the main flow — ‘สาขาในทะเบียน’, ‘ทะเบียนร้านเครือ · ทั่วประเทศ’, ‘ดูทะเบียนร้านเครือ’ and the split line ‘ร้าน = N + M’ are gone from tiles, Ahas, hints, legends, chips and lists; an outlet's meta line says ‘สาขาเครือ’; the two sheets are told apart in the provenance line only",
       "one chain index across both sheets (js/chains.js): the brand filter lists every chain (792) with restaurants + outlets as one count; a chain is the overview under its brand filter headed by renderBrandHead (logo · name · company · tiles ร้าน / จังหวัด / บนแผนที่ / ประเภท · outbound row · provinces); the register chain view and its own search box are retired; ?chain= links open as the brand filter; the directory (chains mode) follows the main search",
       "a chain's food type is derived (deriveChainGroups): majority group of its typed sheet-1 rows (≥ 3, > half) else the register format on whole tokens, else ไม่ระบุประเภท — outlets join the ten groups (15,751 of 26,819 typed), so the type filter, mix bars, matrix and in-vs-around tables reach both sheets; the outlet panel prints the basis with “(อนุมาน)”; price, rating, reviews stay absent on outlets",
       "brand first (entryParts / entryMarkup): lists, table, popup, store/outlet heads and map logo markers read logo · เครือ · สาขา; entries without a logo show their type cue; outlet pins carry logos from zoom 15 in every view",
@@ -98,18 +98,18 @@
       "condensed copy: province list 8 + details, ranking 8, type bars 6 + ‘อื่น ๆ’, eligibility rule in one line (reason in its title), km² and rating basis in tile titles, price labels as ranges (N18 closed: ‘100–300 บาท’)"
     ],
     "release071": [
-      "register of 2026-10-30 (owner read-back 2026-10-29 “ตรวจเติมโลโก้และพิกัด”, N22 closed): 27,120 outlets (26,819), 1,149 brand profiles / 821 with outlets (1,049 / 756), 336 companies (311); 22,182 outlets with a point (16,728; 81.8 %), 2,213 without a province (3,241), 11,353 inside the covered แขวง/ตำบล frames (7,630); 936 rows carry only the register's separate approximate point (latitude_approx, a venue reference) — counted in meta.stats.approxOnly, never drawn; the CPF set (1,166 rows) stays without coordinates by the owner's order",
+      "register of 2026-10-30 (owner read-back 2026-10-29 of logos and coordinates, N22 closed): 27,120 outlets (26,819), 1,149 brand profiles / 821 with outlets (1,049 / 756), 336 companies (311); 22,182 outlets with a point (16,728; 81.8 %), 2,213 without a province (3,241), 11,353 inside the covered แขวง/ตำบล frames (7,630); 936 rows carry only the register's separate approximate point (latitude_approx, a venue reference) — counted in meta.stats.approxOnly, never drawn; the CPF set (1,166 rows) stays without coordinates by the owner's order",
       "population 96,100 = 68,980 + 27,120; the first Aha moves with the data (fixture from a run, never by hand): ตลาดยอด · สีลม · สุริยวงศ์ 380 rows / 2.308 km² = 164.6 ร้าน/ตร.กม. (ตลาดยอด, 0.186 km², reaches the 30-row floor with 9 located outlets), baseline 9.83 (80,333 framed rows ÷ 8,171.8 km², 475 frames); 0.6–0.7.0: สุริยวงศ์ · สีลม · วังใหม่ 122.0 / 9.37",
       "register logo files (scripts/build-chains.py --logo-files): 408 files of the owner's Drive folder (577 files) shipped because their sha256 equals 01_BRANDS.logo_sha256 of a register brand with outlets — 563 brand-logo assets (155 + 408), 619 brand links, 541 register brands with a logo (78); 20_CHAIN_LOGOS supplies source page, asset URL, role and recommended surface (→ backplate); bytes unchanged, names sanitised, SVG with script/event/foreignObject rejected (0); the 27 folder files the register does not point at are not shipped; TP TEA now has 11/12 located outlets, 3 provinces and a logo",
-      "every sequential scale goes for the 41 LUT values (owner 2026-10-30 “color scale always go for 41 colors”): buildCountClasses / buildDensityClasses default to RAMP_CLASSES = 41 equal-interval classes taking LUT value i (no interpolation; a small range keeps only distinct breakpoints at the label precision, colour index still proportional to the value) — choropleth, province frames, ranking bars, matrix cells, area labels; legends draw the ramp (js/legend.js#rampMarkup) with the LDS anchors head · middle · tail (rampAnchors) and keep zero / no-data outside it; price buckets keep their five classes",
+      "every sequential scale goes for the 41 LUT values (at the owner's request of 2026-10-30): buildCountClasses / buildDensityClasses default to RAMP_CLASSES = 41 equal-interval classes taking LUT value i (no interpolation; a small range keeps only distinct breakpoints at the label precision, colour index still proportional to the value) — choropleth, province frames, ranking bars, matrix cells, area labels; legends draw the ramp (js/legend.js#rampMarkup) with the LDS anchors head · middle · tail (rampAnchors) and keep zero / no-data outside it; price buckets keep their five classes",
       "chain index 857 chains (792); 15,800 of 27,120 outlets typed by 190 chains (83 by rows, 107 by format); Siam Paragon 38 rows in the building (9 + 29) → its in-vs-around column prints shares (≥ 30)",
       "Land join rerun 2026-10-30 (scripts/build-land.py --checked-on): 1,089 hosts published (1,036), 989 buildings / 1,053 features (942 / 1,006), register points in 3,396 (2,038), near 1,842, 478 display positions from within 10 m (299); snapshot side unchanged (in 2,239, 595 from within 10 m)",
       "provenance: the register's later read-back is a second date on the same register — “ทะเบียนร้านเครือ ตรวจ 25–28 ต.ค. 2569 · เติมพิกัดและโลโก้ 29 ต.ค. 2569” (meta.readBackOn from the README key “จุดตรวจ Logo / GPS — <date>”), never a re-check of every row; checked_on per row still spans 25–28 Oct"
     ],
     "release080": [
-      "register of 2026-11-03 (owner 2026-11-03 01:04 “update ตาม googlesheet ที่อัพเดทใหม่ แล้ว leverage ให้ได้ value ตาม product statement ให้มากที่สุด”; the workbook is an internal input, never committed): 27,527 outlets (27,120; +407), 907 brands with outlets (821), 397 company/role records (336); 22,547 outlets with a selected point (22,182; +365), 938 approximate-only points counted, never drawn (936), 2,236 without a province (2,213); checked_on 25–31 Oct 2026 (25–28), logo/GPS read-back 30 Oct 2026 (29); brand logos unchanged (the rebuilt 408 files are byte-identical to the shipped ones; 563 files in the registry); the CPF / Five Star multi-banner point-of-sale registry (1,166 outlets) still has no coordinates by the owner's order — a registry, never a chain; Sheet 1 is byte-identical, restaurants.json unchanged",
+      "register of 2026-11-03 (at the owner's request of 2026-11-03; the workbook is an internal input, never committed): 27,527 outlets (27,120; +407), 907 brands with outlets (821), 397 company/role records (336); 22,547 outlets with a selected point (22,182; +365), 938 approximate-only points counted, never drawn (936), 2,236 without a province (2,213); checked_on 25–31 Oct 2026 (25–28), logo/GPS read-back 30 Oct 2026 (29); brand logos unchanged (the rebuilt 408 files are byte-identical to the shipped ones; 563 files in the registry); the CPF / Five Star multi-banner point-of-sale registry (1,166 outlets) still has no coordinates by the owner's order — a registry, never a chain; Sheet 1 is byte-identical, restaurants.json unchanged",
       "population 96,507 = 68,980 + 27,527 (96,100); chain index 942 chains (857); covered แขวง/ตำบล frames 476 of 581, no-data 105 (475 / 106; sheet-1 rows alone still cover 308); the first Aha moves with the data (fixture from a run, never by hand): สีลม · ตลาดยอด · สุริยวงศ์ 391 rows / 2.31 km² = 169.4 ร้าน/ตร.กม. — the same three frames, สีลม (261 rows, 172.3) passed ตลาดยอด (171.9) after 11 more located outlets; baseline 9.85, shown 9.9, over 476 frames (9.83 → 9.8 over 475); most reviews แขวงคลองตันเหนือ 214,826 (unchanged)",
-      "owner choice on the QA gate (2026-11-03): “ขึ้นส่วนที่ไม่ต้องรอ QA ก่อน (Recommended)” — the register workbook's new tab 10_CLASSIFICATION (classified 2026-11-02, six axes per sheet-1 row and register outlet, CPF excluded by the owner's earlier stop, every row review_status = unreviewed) ships only what is a count or a stated value: chain size and the price tiers (segmentContract)",
+      "at the owner's request of 2026-11-03 the parts that need no QA ship first — the register workbook's new tab 10_CLASSIFICATION (classified 2026-11-02, six axes per sheet-1 row and register outlet, CPF excluded by the owner's earlier stop, every row review_status = unreviewed) ships only what is a count or a stated value: chain size and the price tiers (segmentContract)",
       "six price tiers from the source bounds (workbook rules.price; js/model.js#priceTier): P1 ≤ 100 · P2 101–200 · P3 201–300 · P4 301–500 · P5 501–1,000 · P6 starts at ≥ 1,000 with no ceiling; equal to price_band_observed on all 68,980 classified rows (data/segments.json meta.priceCheck); replaces the API bucket (cols.price) that put 886 sheet-1 rows priced “from 1,000” (907 with moved rows) in 500–1,000 and left “over 1,000” empty; links of 0.1–0.7 map whole buckets (LEGACY_PRICE; R100_300 → P2,P3, shown as “101–300 บาท (ช่วงของลิงก์เดิม)”); colours are six exact samples of the price LUT (js/scales.js#lutPicks, indices 0, 8, 16, 24, 32, 40)",
       "chain size S1–S5 from 10_CLASSIFICATION chain_size_band + chain_link_status (scripts/build-segments.py → data/segments.json → js/model.js#attachSegments): counts of rows with their basis, not a judgement, nothing reviewed; one chain, one size — every row of a chain takes the largest band the source gives any of its rows, never a sum across the sheets (726 rows lifted: 725 sheet-1 rows + 1 outlet; none lowered); the CPF registry is never sized (1,166)",
       "where the segments show: filter ‘ขนาดเครือ’ (?size=S1…S5), area / district profile bars ‘ระดับราคา’ and ‘ขนาดเครือ’ (size bars in one neutral fill) that click to filter and keep the open area (action filter-field), the store / outlet fact with its basis, the table's brand column, the filter chips",
@@ -118,7 +118,7 @@
       "cache tag ?v=20261103-r1; 94 tests pass (new: segments, tier identities, segments in views; fixtures refreshed from a run)"
     ],
     "release092": [
-      "owner 2026-11-03 16:59: “พวกกลุ่มร้านอาหารที่แบ่งไว้ ตอนนี้จะดูใน web demo ต้องทำยังไง หาไม่เจอเลย” → choice “เปิดให้ทุกคนเห็นตอนนี้”",
+      "at the owner's request of 2026-11-03: shown to everyone ahead of the check",
       "food taxonomy 6/19/31 from 10_CLASSIFICATION on the page, labelled อนุมาน: filter, overview chips, area / district / venue / building section, store / outlet fact (segmentContract.food, INV43)",
       "INV40 narrowed: format, occasion, special labels, inferred price and the competitor view stay held",
       "data/segments.json 400,574 bytes (size and basis strings unchanged; food and sub added; meta.food codebook, meta.released)",
@@ -193,7 +193,7 @@
     "denominator": "sum of the three areas' production km² (Σrows ÷ Σkm², never an average of ratios)",
     "baseline": "rows with a frame in the selection ÷ km² of the covered frames (≥ 1 row in the full population) inside the province/district filter",
     "secondaryFinding": "area with the most reviews in the selection (popularity proxy, rows with a review count only)",
-    "eligibilityCopy": "(0.9.0: not printed — method, not page copy; owner 2026-11-03 “ไม่แสดง caveats”; the ≥ 30-row eligibility still ranks)",
+    "eligibilityCopy": "(0.9.0: not printed — method, not page copy; at the owner's request of 2026-11-03; the ≥ 30-row eligibility still ranks)",
     "defaultFocus": "auto",
     "defaultCamera": "city preset, fitPitched over the union of the focused polygons with every vertex inside the padded viewport",
     "action": "ดูทุกพื้นที่ (?areas=all); ลองกับร้านแบบคุณ (opens the type / price filters) on the national overview, else เปรียบเทียบพื้นที่ (opens charts); area names are links",
@@ -300,7 +300,7 @@
       }
     ],
     "lenses": {
-      "decision": "owner 2026-11-03 (AskUserQuestion) “สลับดูได้ 3 มุม”: open on national chains, chips switch to 1,000+ baht and to density (Who / first-Aha proposal of 11:04)",
+      "decision": "at the owner's request of 2026-11-03: three lenses; open on national chains, chips switch to 1,000+ baht and to density (Who / first-Aha proposal of 11:04)",
       "module": "js/lenses.js (LENSES, DEFAULT_LENS, lensOf, lensFilters, lensesOffered, lensShare, LENS_TEST); chips js/panel.js#lensRow; app js/app.js#lensFinding / #openLens / #openFilters",
       "rule": "a lens is a filter preset (type / price / size), so the map's density, ranking, chain list and Aha read the same rows; active exactly when those filters equal the preset and no search, province or chain narrows the scope; a bare URL (no known parameter) opens the default; ?lens=chains|premium|density names one; the unfiltered overview writes ?lens=density so a reload keeps it",
       "chains": {
@@ -737,7 +737,7 @@
         "bearing": 28,
         "fov": 24,
         "fitShift": 0.1,
-        "when": "every building focus (owner 2026-10-28 22:03 “อาคารที่เลือก หรือ on focus ให้แสดงด้วยมุมมอง 2-point perspective เสมอ”): a Land host's building, a hosted venue's (venue view or a store of that venue), the Land building an open outlet's or store's point falls in, a clicked building, and a name-only venue's OpenStreetMap blocks once the join has found them — on by default, ?cam=model opts out; disabled elsewhere and in 2D; on a phone the building (footprint and roof) is fitted to the strip of map between the chip row and the half sheet — the strip is the camera's padding (js/camera.js#fitPitched shift object; owner 22:33 “zoom to fit to viewport เสมอ”)",
+        "when": "every building focus (at the owner's request of 2026-10-28): a Land host's building, a hosted venue's (venue view or a store of that venue), the Land building an open outlet's or store's point falls in, a clicked building, and a name-only venue's OpenStreetMap blocks once the join has found them — on by default, ?cam=model opts out; disabled elsewhere and in 2D; on a phone the building (footprint and roof) is fitted to the strip of map between the chip row and the half sheet — the strip is the camera's padding (js/camera.js#fitPitched shift object; at the owner's request)",
         "constraint": "MapLibre 5.6.2 draws fill-extrusion displaced or not at all once the horizon enters the viewport (pitch > 90 − fov/2) — verified live 2026-10-22 (pitch 73 ok, 76 displaced, 82 missing); the eye preset keeps the horizon just outside the frame (90 − 12 − 3 = 75)"
       }
     },
@@ -985,7 +985,7 @@
       "lutSamples": 41,
       "themePolicy": "identical light HEX on both themes",
       "source": "js/scales.js",
-      "classes": "41 equal-interval classes per sequential encoding since 0.7.1 (owner 2026-10-30 “color scale always go for 41 colors”): class i = LUT value i; legends = ramp with head · middle · tail anchors (js/legend.js); since 0.8.0 a fixed class set of the source whose size is not 3/5/7/9 takes exact LUT samples at round(i × 40 / (k − 1)) (js/scales.js#lutPicks) — the six price tiers = price LUT indices 0, 8, 16, 24, 32, 40 (0.7.1: five price buckets on the 3/5/7/9 pickers)",
+      "classes": "41 equal-interval classes per sequential encoding since 0.7.1 (at the owner's request of 2026-10-30): class i = LUT value i; legends = ramp with head · middle · tail anchors (js/legend.js); since 0.8.0 a fixed class set of the source whose size is not 3/5/7/9 takes exact LUT samples at round(i × 40 / (k − 1)) (js/scales.js#lutPicks) — the six price tiers = price LUT indices 0, 8, 16, 24, 32, 40 (0.7.1: five price buckets on the 3/5/7/9 pickers)",
       "legend": "js/legend.js#rampMarkup + js/scales.js#rampAnchors"
     },
     "categoricalSeries": {
@@ -1006,7 +1006,7 @@
     },
     "reportedDifference": "dark no-data/zero colours differ between the analytical scale records (#3B4849 / #BAC6C0) and machine.tokens.dataState (#404844 / #93A398); the EVID-05 treatments reference dataState, which the map uses",
     "reportedConflicts": [
-      "0.8.0: six price tiers are not one of LDS DATAVIZ-02's 3/5/7/9 class counts; the owner's rule of 2026-10-30 “color scale always go for 41 colors” governs — six exact samples of the 41-value price LUT, the same picks the ramps already make for few classes (reported to the owner as a conflict, resolved by the owner rule)",
+      "0.8.0: six price tiers are not one of LDS DATAVIZ-02's 3/5/7/9 class counts; at the owner's request of 2026-10-30 governs — six exact samples of the 41-value price LUT, the same picks the ramps already make for few classes (reported to the owner as a conflict, resolved by the owner rule)",
       "0.8.0: the source sizes chains per sheet (register rows per brand_id; sheet-1 rows per name candidate) while the 0.7.0 rule keeps one chain one key — one chain could carry two bands; the page gives every row of a chain the largest band, never a sum (reported to the owner as a conflict)"
     ]
   },
@@ -1169,11 +1169,11 @@
     },
     {
       "id": "INV40",
-      "rule": "No classification result reaches the web before its sub-segment passes the workbook's rules.QA (a human sample of 50 per sub-segment, at least 48 correct): format, occasion, special labels, inferred price and the competitor view stay off the page (data/segments.json meta.held) — never shown as a label, not even “(อนุมาน)”. Exception by owner decision 2026-11-03 16:59 (“เปิดให้ทุกคนเห็นตอนนี้”, superseding this rule for the food taxonomy only): the food taxonomy (6 categories / 19 groups / 31 sub-groups) shows ahead of the check, with the word อนุมาน on every value (INV43). data/segments.json attaches only when both id arrays line up and carries no private sheet link or id"
+      "rule": "No classification result reaches the web before its sub-segment passes the workbook's rules.QA (a human sample of 50 per sub-segment, at least 48 correct): format, occasion, special labels, inferred price and the competitor view stay off the page (data/segments.json meta.held) — never shown as a label, not even “(อนุมาน)”. Exception at the owner's request of 2026-11-03 (superseding this rule for the food taxonomy only): the food taxonomy (6 categories / 19 groups / 31 sub-groups) shows ahead of the check, with the word อนุมาน on every value (INV43). data/segments.json attaches only when both id arrays line up and carries no private sheet link or id"
     },
     {
       "id": "INV41",
-      "rule": "No caveats in the page (owner 2026-11-03 11:04 “ไม่แสดง caveats”): a claim is worded as narrowly as its evidence instead of being followed by a limitation sentence; what stays: one provenance line per view (dataset · source · date · boundary, with at most one clause that DEFINES the unit — never hedges it), the one word “อนุมาน” on an inferred value (a chain or venue matched by name, a size taken from the chain, an outlet's derived type), and the states ไม่มีข้อมูล · ไม่ระบุราคา · ยังไม่มีพิกัด · ไม่จัดขนาด; limits live in DATA_METHOD.md and PRODUCT_STATEMENT.md (tests/views.test.js CAVEATS, tests/register.test.js)"
+      "rule": "No caveats in the page (at the owner's request of 2026-11-03): a claim is worded as narrowly as its evidence instead of being followed by a limitation sentence; what stays: one provenance line per view (dataset · source · date · boundary, with at most one clause that DEFINES the unit — never hedges it), the one word “อนุมาน” on an inferred value (a chain or venue matched by name, a size taken from the chain, an outlet's derived type), and the states ไม่มีข้อมูล · ไม่ระบุราคา · ยังไม่มีพิกัด · ไม่จัดขนาด; limits live in DATA_METHOD.md and PRODUCT_STATEMENT.md (tests/views.test.js CAVEATS, tests/register.test.js)"
     },
     {
       "id": "INV42",
@@ -1243,7 +1243,7 @@
     "rule": "the building being looked at is never hidden by another 3D mass (owner 2026-10-28 22:03, as in CityMETER · Luxury Brands 0.5 and Shopping Center): drawn on top by the x-ray, with the focus-tier blocks in front of it see-through (massing occluder tier) under the eye camera"
   },
   "provinceContract": {
-    "data": "data/provinces.geojson — 77 provinces: the 7 covered ones dissolved from the production subdistrict frames (unchanged, so the mosaic nests), the other 70 from the production PROVINCE outline (GET …/restaurant/info/geom/{uuid}/PROVINCE, receipts in data/boundary-receipts.json provinceReceipts) simplified at 300 m for the country view (scripts/build-provinces.py); id = production code (BKK …), code = DOPA two-digit, frame = dissolved_subdistricts | production_province_outline",
+    "data": "data/provinces.geojson — 77 provinces: the 7 covered ones dissolved from the production subdistrict frames (unchanged, so the mosaic nests), the other 70 from the production PROVINCE outline (receipts in data/boundary-receipts.json provinceReceipts) simplified at 300 m for the country view (scripts/build-provinces.py); id = production code (BKK …), code = DOPA two-digit, frame = dissolved_subdistricts | production_province_outline",
     "module": "js/provinces.js#installProvinceLayers(map, geojson) → {update({rows, selectedCode, visible}), dispose, model}; buildProvinceModel(rows, geojson)",
     "rows": "filterRows(data.rows, {...filters, province: ''}) so each frame keeps its own count",
     "metric": "rows per province (restaurants + outlets; count family, equal-interval classes over the 77 — 41 since 0.7.1, 5 before); measured_zero = lowest fill + zero outline; nothing is out of scope any more",
@@ -1287,7 +1287,7 @@
       "segment": "ประเภทร้าน"
     },
     "extension": {
-      "status": "12-glyph extension approved by the owner 2026-11-03 (AskUserQuestion “อนุมัติราว 12 ตัว (Recommended)”) — same family and axes, its own file so the 2026-10-22 subset stays byte-identical",
+      "status": "12-glyph extension approved by the owner 2026-11-03 — same family and axes, its own file so the 2026-10-22 subset stays byte-identical",
       "font": "assets/icons/material-pictogram-food-300.woff2 (2380 bytes, sha256 de2167a8c4f2695c4b5f700190304e4cb13dc415d81c6599a6ea8aa7d0acccd0), manifest assets/icons/material-pictogram-food-300.json (source sha256 + codepoints sha256), built reproducibly by scripts/build-pictogram-food.py from google/material-design-icons master (read 2026-11-03)",
       "glyphs": {
         "g-general": "restaurant U+E56C",
@@ -1310,11 +1310,11 @@
     "site": "GitHub Pages from main /root",
     "handoff": "dist/CityMETER-Restaurants-Developer-Handoff.zip (START_HERE.md, RELEASE_RECEIPT.json, evidence/, source/)",
     "liveCheck": "npm run verify:live",
-    "cacheTag": "?v=20261225-r1 on every entry file and, through the import map in index.html, on every ES module; bump it with package.json version (tests/release.test.js)",
+    "cacheTag": "?v=20261225-r2 on every entry file and, through the import map in index.html, on every ES module; bump it with package.json version (tests/release.test.js)",
     "extras": "data/chains.json loads with the snapshot before the first paint since 0.6.0 (one population), and data/segments.json (199,896 bytes, 0.8.0) with them — missing or misaligned, every row stays unsized and the size filter hides; data/land.json + land-buildings.geojson (≈ 1.6 MB) load after the first paint (before it when the URL opens a Land view)"
   },
   "registerContract": {
-    "unit": "one outlet_id per listed branch / point of sale with qualifying evidence (incl. delivery kitchens and carts with their own status) — not a field count of open shops. ONE POPULATION since 0.6.0 (owner 2026-10-28 22:36 “จำนวนร้านต้อง 7x,xxx + 26,xxx แสดงนับรวมกัน”): the outlets are rows of the snapshot population (group REGISTER_GROUP ‘สาขาร้านเครือ’, kind outlet), counted with the sheet-1 restaurants in every ร้าน figure (overview tiles, province frames and list, แขวง/ตำบล densities, area/district/venue/building/Land panels, charts, table); the split ‘ร้าน = N ร้านในชุดข้อมูล + M สาขาในทะเบียน’ is stated once per view; the 1,234 moved rows are counted once, on the register side. This supersedes the 0.3.0 rule ‘never added to the snapshot’ for counting and presentation; the register keeps its own views, evidence and provenance. ONE VOCABULARY since 0.7.0 (owner 2026-10-29): the outlets read as ร้าน everywhere (meta line “สาขาเครือ”), the split is stated in the provenance line only, the outlets carry their chain's derived food type, and a chain is the brand filter — the register keeps its directory (chains), company and outlet views, its evidence and its provenance.",
+    "unit": "one outlet_id per listed branch / point of sale with qualifying evidence (incl. delivery kitchens and carts with their own status) — not a field count of open shops. ONE POPULATION since 0.6.0 (at the owner's request of 2026-10-28): the outlets are rows of the snapshot population (group REGISTER_GROUP ‘สาขาร้านเครือ’, kind outlet), counted with the sheet-1 restaurants in every ร้าน figure (overview tiles, province frames and list, แขวง/ตำบล densities, area/district/venue/building/Land panels, charts, table); the split ‘ร้าน = N ร้านในชุดข้อมูล + M สาขาในทะเบียน’ is stated once per view; the 1,234 moved rows are counted once, on the register side. This supersedes the 0.3.0 rule ‘never added to the snapshot’ for counting and presentation; the register keeps its own views, evidence and provenance. ONE VOCABULARY since 0.7.0 (owner 2026-10-29): the outlets read as ร้าน everywhere (meta line “สาขาเครือ”), the split is stated in the provenance line only, the outlets carry their chain's derived food type, and a chain is the brand filter — the register keeps its directory (chains), company and outlet views, its evidence and its provenance.",
     "views": "chains (directory + search) · chain (brand) · company · outlet; there the snapshot frames, labels, context dots, charts tray and table step aside and the register search replaces the snapshot filters (data-set switch). In every snapshot view the outlets are rows: filters reach them (group = สาขาร้านเครือ, province by the register's province, brand through brandKeys / 01_BRANDS.national_brand_ids, search over name · brand · company · province), cue series ‘register’ (pin path) in the legend; outlet rows carry no price, rating, reviews or type (UNSPECIFIED / null — never imputed)",
     "map": "js/register-layer.js: one pin per outlet with a selected coordinate (22,547 of 27,527 in the register of 2026-11-03; 0.6: 16,728 of 26,819) (LDS map data role), selected outlet stroke; logos as buttons from zoom 15 (≤ 60); never clustered; from city zoom (REGISTER_MIN_ZOOM) for a full scope; a scope of outlets only (a จังหวัด outside the covered seven, ?group=register, a chain-only brand) draws its outlets at every zoom (registerSelection().scoped) and the status line counts them as ร้านในจอ",
     "derivations": {
@@ -1350,7 +1350,7 @@
     "massing": "the massing drops its copy of the Land polygon (ringsOverlap on interior points) and keeps towers nested inside a LOD1 outline (keepNested); LOD2 outlines and venue buildings drop everything they overlap"
   },
   "lodContract": {
-    "decision": "owner 2026-10-28 15:24: “รูปทรงอาคารถ้ามี LOD > 1 เช่นใน shoppingcenter ให้ใช้ที่ละเอียดกว่าแทน”",
+    "decision": "at the owner's request of 2026-10-28",
     "land": "registry building parts (base/top) drawn as extrusions, the footprint as an outline; the join uses the union of footprint and parts",
     "venues": "sheet venue uuid = shopping registry citymeter_venue_id → Shopping Center release parts replace a name-matched footprint when they have more parts (scripts/build-data.py --lod-buildings --shop-registry)",
     "heights": "source values (CityMETER parts / OSM), never survey claims"
@@ -1420,7 +1420,7 @@
     }
   },
   "segmentContract": {
-    "decision": "owner 2026-11-03 01:04 “update ตาม googlesheet ที่อัพเดทใหม่ แล้ว leverage ให้ได้ value ตาม product statement ให้มากที่สุด”; on the QA gate the owner chose “ขึ้นส่วนที่ไม่ต้องรอ QA ก่อน (Recommended)” (2026-11-03): ship the refreshed register, six price tiers from the source bounds and chain size now; build a helper for the 1,550-sample check",
+    "decision": "at the owner's request of 2026-11-03; on the QA gate at the owner's request (2026-11-03): ship the refreshed register, six price tiers from the source bounds and chain size now; build a helper for the 1,550-sample check",
     "source": "register workbook tab 10_CLASSIFICATION (classified 2026-11-02; six axes for every sheet-1 observation and register outlet, CPF excluded by the owner's earlier stop; rule version in data/segments.json meta.ruleVersion) + the 06_DATA_DICTIONARY codebook; workbook read 2026-11-03, an internal input never committed",
     "build": "scripts/build-segments.py → data/segments.json (schema citymeter-restaurant-segments-1, 199,896 bytes): one size character per row of restaurants.json cols.key and per outlet of chains.json cols.id, with the sha256 of both id arrays in meta; no private sheet links or ids",
     "attach": "js/model.js#attachSegments — nothing is attached when the id arrays do not line up (another build); the size filter then hides and no band is guessed",
@@ -1553,7 +1553,7 @@
       "next": "QA helper: 1,550 deterministic samples (50 per sub-segment) for reviewers, built after the release (implementation-plan N25)"
     },
     "food": {
-      "decision": "owner 2026-11-03 16:59 “พวกกลุ่มร้านอาหารที่แบ่งไว้ ตอนนี้จะดูใน web demo ต้องทำยังไง หาไม่เจอเลย”; asked back whether to wait for the 1,550-sample check, the owner chose “เปิดให้ทุกคนเห็นตอนนี้” (“ขึ้นเป็นตัวกรองและแถบในแผงพื้นที่ พร้อมป้าย “อนุมาน” — ข้ามกติกา QA ของทะเบียน”) — supersedes INV40 and the 0.9.0 choice to wait, for the food taxonomy only",
+      "decision": "at the owner's request of 2026-11-03; asked back whether to wait for the 1,550-sample check, the owner chose to show it as filters and bars labelled อนุมาน — supersedes INV40 and the 0.9.0 choice to wait, for the food taxonomy only",
       "evidence": "Inference of the register (automatic classification from the name and type, every row review_status = unreviewed); labelled อนุมาน on the page (INV43)",
       "source": "10_CLASSIFICATION food_category_id · food_group_id · food_subgroup_primary_id + the 06_DATA_DICTIONARY codebook (categories.FCxx, groups.FGxx with category_id, subgroups.FSGxx with group_id and fallback_within_known_group)",
       "encoding": "data/segments.json meta.food = {basis, alphabet, categories[{id,label}], groups[{id,label,category}], subgroups[{id,label,group,fallback}], rows, outlets}; rows/outlets .food and .sub = one character per row (index into the codebook order over meta.food.alphabet; '.' = none); the category is the group's parent — the build stops on a mismatch; secondary groups / sub-groups stay held (meta.held)",

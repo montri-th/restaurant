@@ -6,11 +6,10 @@
  * select-store · select-venue · select-building · select-province · filter-brand ·
  * back · explore-top · clear-focus · open-charts · open-table · clear-filter · open-chains.
  *
- * One population, one vocabulary (owner 2026-10-29 “เลิกแยกร้านทะเบียนร้านเครือ”): ร้าน = a restaurant
+ * One population, one vocabulary (at the owner's request of 2026-10-29): ร้าน = a restaurant
  * row of the public API or a chain outlet of the register, counted, filtered and listed together; an outlet
  * is named by its chain first (logo + เครือ · สาขา), a restaurant by its chain candidate when it has one.
- * Copy is short Thai; icons, logos, cues and bars carry what text used to. No caveats (owner 2026-11-03 11:04 “ไม่แสดง
- * caveats”): a claim is worded as narrowly as its evidence instead of being followed by a limitation; an inferred value
+ * Copy is short Thai; icons, logos, cues and bars carry what text used to. No caveats (at the owner's request of 2026-11-03): a claim is worded as narrowly as its evidence instead of being followed by a limitation; an inferred value
  * carries the one word “อนุมาน”; missing states (ไม่มีข้อมูล · ไม่ระบุราคา · ยังไม่มีพิกัด) stay. Every view still ends
  * with dataset · source · date · boundary, and the only place the two sheets are told apart is that line.
  *
@@ -48,6 +47,17 @@ const safeURL = value => { try { const u = new URL(value); return u.protocol ===
 export function link(url, label, cls = 'source-link') {
   const u = safeURL(url);
   return u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : '';
+}
+
+/**
+ * A source link — or, where the page's own address carries a telephone number, an e-mail address, a LINE account or a
+ * personal account, the site's name and why no link is shown (scripts/contact_rule.py, scripts/publication_filter.py).
+ */
+export function sourceLink(row, field, label, cls) {
+  const site = row?.[`${field}Site`];
+  if (row?.[field]) return link(row[field], label, cls);
+  if (!site) return '';
+  return `<span class="source-withheld"><span class="source-site" translate="no">${esc(site)}</span> <span class="hint">ชื่อเว็บไซต์ของแหล่งที่ทะเบียนอ้าง</span><br><span class="hint">ไม่แสดงลิงก์ เพราะที่อยู่ของหน้านั้นมีข้อมูลติดต่อ</span></span>`;
 }
 
 export function thaiDate(iso) {
@@ -324,7 +334,9 @@ export function renderBrandHead({chain, rows, group = null, groupBy = null, prov
   const typeHow = groupBy ? (groupBy.how === 'rows' ? `ตามร้านชื่อเดียวกัน ${num(groupBy.rows)} ร้านในชุดข้อมูล` : `ตามรูปแบบที่ทะเบียนระบุ (${groupBy.format || 'format'})`) : '';
   const outlets = rows.filter(r => r.kind === 'outlet').length;
   const ev = evidence && outlets ? `<p class="hint">หลักฐานสาขา: แหล่งของแบรนด์ ${num(evidence.primary || 0)} · แหล่งรอง ${num(evidence.secondary || 0)}${evidence.cart ? ` · รถเข็น ${num(evidence.cart)}` : ''}</p>` : '';
-  const web = chain.register?.web || chain.candidates?.[0]?.source || '';
+  // The first site of the chain with a link; without one, the name of the site whose link is withheld.
+  const sites = [{web: chain.register?.web, webSite: chain.register?.webSite}, {web: chain.candidates?.[0]?.source, webSite: chain.candidates?.[0]?.sourceSite}];
+  const site = sites.find(x => x.web) || sites.find(x => x.webSite) || {};
   return `<section class="detail-head store brand-head">
       ${lb ? brandLogoMarkup(lb, {size: 'lg', className: 'detail-logo', decorative: false}) : ''}
       <p class="eyebrow">เครือร้าน${company ? ` · ${esc(company)}` : ''}${chain.registry ? ' · ทะเบียนจุดขายหลายแบรนด์' : ''}</p>
@@ -334,7 +346,8 @@ export function renderBrandHead({chain, rows, group = null, groupBy = null, prov
       ${withPoint < rows.length ? `<p class="hint">ยังไม่มีพิกัด ${num(rows.length - withPoint)} ร้าน</p>` : ''}
       ${ev}
       ${outboundRow({kind: 'chain', name: chainLabel(chain), province: province ? provinceName(province) : ''})}
-      <div class="detail-actions">${web ? link(web, 'เว็บของเครือ', 'btn quiet source-link') : ''}<button type="button" class="btn quiet" data-action="open-table">รายการ ${num(rows.length)}</button><button type="button" class="btn quiet" data-action="clear-filter" data-id="brand">ล้างตัวกรองเครือ</button></div>
+      <div class="detail-actions">${site.web ? link(site.web, 'เว็บของเครือ', 'btn quiet source-link') : ''}<button type="button" class="btn quiet" data-action="open-table">รายการ ${num(rows.length)}</button><button type="button" class="btn quiet" data-action="clear-filter" data-id="brand">ล้างตัวกรองเครือ</button></div>
+      ${site.web ? '' : sourceLink(site, 'web')}
     </section>
     <section class="panel-section"><div class="section-heading">${heading('province', 'จังหวัดที่มีร้าน')}<span class="hint">${num(provinces)} จังหวัด</span></div>${provinceBars(rows)}</section>`;
 }
@@ -355,7 +368,7 @@ export function overviewList(rows, {brand = '', query = '', noPoint = 0, limit =
 
 /** focusMode: 'auto' (default top three) · 'explicit' (user-chosen) · 'none' (every area). */
 /**
- * Lens chips (owner 2026-11-03 “สลับดูได้ 3 มุม”, js/lenses.js): one tap swaps the overview's preset filters. A chip is
+ * Lens chips (at the owner's request of 2026-11-03, js/lenses.js): one tap swaps the overview's preset filters. A chip is
  * pressed only when the filters are exactly its preset.
  */
 export function lensRow(active = null) {

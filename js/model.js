@@ -205,8 +205,7 @@ export function decodeDataset(json, areas) {
   if (!json?.cols || !Array.isArray(json.cols.key)) throw new Error('Invalid restaurants dataset');
   const c = json.cols, n = c.key.length;
   const areaProps = new Map((areas?.features || []).map(f => [String(f.id ?? f.properties?.id), f.properties]));
-  // One population since 0.6.0 (owner 2026-10-28 22:36) and one vocabulary since 0.7.0 (owner 2026-10-29 “ปรับใหม่ให้
-  // search / filter / คำนวณ / aggregate รวมกันทั้งสองตาราง”): the register's outlets join the rows under the same ten
+  // One population since 0.6.0 (owner 2026-10-28 22:36) and one vocabulary since 0.7.0 (at the owner's request of 2026-10-29): the register's outlets join the rows under the same ten
   // food-type groups (a chain's type, derived — see deriveChainGroups), never as a group of their own.
   const groups = (json.groups || []).map((g, i) => ({...g, index: i, series: seriesOf(g.id), short: GROUP_SHORT[g.id] || g.th}));
   const brands = (json.brands || []).map((b, i) => ({...b, index: i}));
@@ -247,7 +246,7 @@ export function decodeDataset(json, areas) {
     rows.push(row);
   }
   // Rows the owner moved to the chain register (sheet 2) are counted there: they leave the population here and stay
-  // reachable by id only (owner 22:36 “จำนวนร้านต้อง 7x,xxx + 26,xxx แสดงนับรวมกัน”: sheet 1 + the register, no row twice).
+  // reachable by id only (at the owner's request: sheet 1 + the register, no row twice).
   const moved = rows.filter(r => r.register);
   const kept = rows.filter(r => !r.register);
   return {meta: json.meta || {}, rows: kept, moved, groups, brands, venues, types: json.types || [], dropped};
@@ -333,7 +332,7 @@ export function outletRows(register, groups, {snapshotOf = new Map(), index = nu
 }
 
 /**
- * Brand-first naming (owner 2026-10-29 “เอา logo + brand ขึ้นก่อน ชื่อสาขา”): primary = the chain, secondary = the
+ * Brand-first naming (at the owner's request of 2026-10-29): primary = the chain, secondary = the
  * branch / the rest of the row name. A row without a chain candidate keeps its own name as the primary.
  */
 export function entryParts(r) {

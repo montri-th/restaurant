@@ -25,6 +25,9 @@ that already reaches a register brand is never replaced); everything else in the
 """
 import argparse, collections, json, math, os, re, sys, unicodedata
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from publication_filter import clean  # noqa: E402  (contact data and service addresses never reach a published file)
+
 GENERIC = {'linktr.ee', 'page.line.me', 'line.me', 'lin.ee', 'facebook.com', 'm.facebook.com', 'web.facebook.com', 'instagram.com',
            'google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl', 'tiktok.com', 'wongnai.com', 'food.grab.com', 'grab.com',
            'lineman.line.me', 'x.com', 'twitter.com', 'youtube.com', 'jobthai.com'}
@@ -142,7 +145,8 @@ def main():
                 ev.append({'kind': 'point', 'detail': near})
             hits.append({'register': cid, 'registerName': reg[cid]['name'], 'outlets': reg[cid]['outlets'], 'evidence': ev})
         tied = [h for h in hits if h['evidence']]
-        base = {'legacy': b['id'], 'name': b['name'], 'rows': b['rows'], 'source': src}
+        # A source page whose link is withheld (its address carries a contact detail) stays named by its site.
+        base = {'legacy': b['id'], 'name': b['name'], 'rows': b['rows'], 'source': src, **{k: b[k] for k in ('sourceSite', 'sourceWithheld') if k in b}}
         if len(tied) == 1:
             pairs.append({**base, **tied[0]})
             continue
@@ -159,7 +163,7 @@ def main():
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.record)), exist_ok=True)
     with open(a.record, 'w', encoding='utf-8') as fh:
-        json.dump(record, fh, ensure_ascii=False, indent=1)
+        json.dump(clean(record, 'docs/brand-crosswalk.json'), fh, ensure_ascii=False, indent=1)
         fh.write('\n')
     print(f'crosswalk: {len(pairs)} pairs, {len(review)} for review, {len(exact)} exact codes without outlets')
     for p in pairs:

@@ -13,6 +13,8 @@ Inputs (internal, never committed):
   --venue-files    directory with the approved venue logo files (Restaurants_Venue_Logos_Web)
   --host-buildings host building footprints from the Luxury Brands release (data/venue-buildings.geojson)
   --areas          data/areas.geojson built by scripts/build-boundaries.py
+  --api            the saved base responses scripts/build-boundaries.py read (base-*.json): the sheet records a
+                   subdistrict by its CityMETER id, which no published file carries
 
 Outputs (under --out):
   data/restaurants.json        columnar observations + dictionaries + provenance
@@ -28,6 +30,9 @@ import argparse, collections, hashlib, json, math, os, re, shutil, sys, datetime
 import openpyxl
 import warnings
 warnings.filterwarnings('ignore', category=DeprecationWarning)
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from publication_filter import clean  # noqa: E402  (contact data and service addresses never reach a published file)
 
 PRICE_BUCKETS = ['UNDER_100', 'R100_300', 'R300_500', 'R500_1000', 'OVER_1000', 'UNSPECIFIED']
 GROUPS = [
@@ -387,13 +392,19 @@ def main():
     ap.add_argument('--lod-buildings', required=False)
     ap.add_argument('--shop-registry', required=False)
     ap.add_argument('--areas', required=True)
+    ap.add_argument('--api', required=True)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
     areas = json.load(open(a.areas, encoding='utf-8'))
     area_codes = [f['properties']['id'] for f in areas['features']]
     area_index = {c: i for i, c in enumerate(area_codes)}
-    area_uuid = {f['properties']['uuid']: f['properties']['id'] for f in areas['features']}
+    area_uuid = {}
+    for name in sorted(os.listdir(a.api)):
+        if name.startswith('base-') and name.endswith('.json'):
+            doc = json.load(open(os.path.join(a.api, name), encoding='utf-8'))
+            base = doc.get('value', doc)
+            area_uuid.update({s['id']: s['code'] for s in (json.loads(base) if isinstance(base, str) else base).get('subdistrictInfos') or []})
 
     wb = open_book(a.sheet)
     readme = {r['หัวข้อ']: r['รายละเอียด'] for r in read_tab(wb, '00_README')}
@@ -601,9 +612,7 @@ def main():
                               'typeTh': VENUE_TYPE_TH.get(v.get('venue_type'), 'สถานที่'), 'rows': venue_rows[vid],
                               'logo': key, 'role': role or (v.get('logo_role') or ''), 'roleTh': VENUE_ROLE_TH.get(role or v.get('logo_role'), ''),
                               'link': v.get('host_link_status') or '',
-                              'match': 'auto' if str(v.get('venue_type') or '').startswith('name_suffix_') else 'sheet',
-                              # CityMETER shopping-centre uuid the sheet records for this venue (joins the Land registry's citymeter_venue_id).
-                              **({'uuid': str(v.get('citymeter_shopping_center_id'))} if re.match(r'^[0-9a-f]{8}-[0-9a-f]{4}-', str(v.get('citymeter_shopping_center_id') or '')) else {})})
+                              'match': 'auto' if str(v.get('venue_type') or '').startswith('name_suffix_') else 'sheet'})
 
     # ---------- host buildings (exact name match with the Luxury Brands host set) ----------
     hb = json.load(open(a.host_buildings, encoding='utf-8'))
@@ -641,7 +650,7 @@ def main():
                 by_sc[sid].append(f)
         is_part = lambda f: f['properties'].get('geometry_role') == 'host_building_part_not_shop_unit'
         for rec in venue_records:
-            sid = sc_by_uuid.get(rec.get('uuid', ''))
+            sid = sc_by_uuid.get(str(venues_by_id.get(rec['id'], {}).get('citymeter_shopping_center_id') or ''))
             feats = by_sc.get(sid, []) if sid else []
             if not any(is_part(f) for f in feats):
                 continue  # only building parts (LOD > 1) replace what the venue has
@@ -679,7 +688,7 @@ def main():
         'rowSources': {'sheet1': sheet1_rows, 'movedToChainRegister': len(rows_sorted) - sheet1_rows,
                        'rule': 'snapshot = Sheet 1 rows + the rows moved to the chain register; one snapshot_observation_id = one row, never counted twice'},
         'registerRule': 'register: 1 = row moved to the chain register and held for brand/branch review; 2 = moved with a recorded correspondence; registerOutlets = outlet_ids the register lists as possible targets (candidates unless register = 2)',
-        'sourceApi': 'https://landometer.com/api/v2/citymeter-v3/restaurant',
+        'sourceApi': 'CityMETER restaurant record',
         'sourcePage': 'https://landometer.com/v3/citymeter?d=restaurant',
         'sourceTable': 'master.restaurant_place (public CityMETER Restaurants API)',
         'sourceLimitation': source_row.get('limitation') or '',
@@ -707,7 +716,7 @@ def main():
     def write(name, obj):
         path = os.path.join(a.out, 'data', name)
         with open(path, 'w', encoding='utf-8') as fh:
-            json.dump(obj, fh, ensure_ascii=False, separators=(',', ':'))
+            json.dump(clean(obj, f'data/{name}'), fh, ensure_ascii=False, separators=(',', ':'))
         print(name, os.path.getsize(path))
     write('restaurants.json', data)
     today = datetime.date.today().isoformat()

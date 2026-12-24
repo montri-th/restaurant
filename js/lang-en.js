@@ -300,6 +300,8 @@ export default {
     'ไม่ระบุราคา': 'No price stated',
     'รอยืนยัน': 'awaiting confirmation',
     'เว็บของเครือ': "Chain's website",
+    'ชื่อเว็บไซต์ของแหล่งที่ทะเบียนอ้าง': 'Name of the site the register cites',
+    'ไม่แสดงลิงก์ เพราะที่อยู่ของหน้านั้นมีข้อมูลติดต่อ': 'Link not shown: the address of that page carries contact details',
 
     // Model words
     'ทั่วไป': 'General', 'ไทย': 'Thai', 'ฟาสต์ฟู้ด': 'Fast food', 'ญี่ปุ่น': 'Japanese', 'คาเฟ่/ของหวาน': 'Café/desserts',

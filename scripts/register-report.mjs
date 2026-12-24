@@ -54,7 +54,9 @@ const outletMap = s => { const c = cols(s.chains), m = new Map(); for (let i = 0
 const ma = outletMap(a), mb = outletMap(b);
 const brandOf = (s, i) => s.chains.brands[cols(s.chains).brand[i]];
 const FIELDS = {name: 'ชื่อ', lat: 'พิกัด', lon: 'พิกัด', prov: 'จังหวัด', floor: 'ชั้น', zone: 'ฝั่ง', unit: 'ยูนิต', addr: 'ที่อยู่', ev: 'หลักฐาน', st: 'สถานะ', geo: 'ที่มาของพิกัด', src: 'แหล่ง', checked: 'วันที่ตรวจ', brand: 'เครือ'};
-const value = (s, k, i) => (k === 'src' ? s.chains.urls[cols(s.chains).src[i]] || '' : k === 'brand' ? brandOf(s, i).id : k === 'prov' ? (s.chains.provinces[cols(s.chains).prov[i]]?.code || '') : cols(s.chains)[k]?.[i] ?? '');
+// A source without a link is {site, withheld} (scripts/publication_filter.py).
+const sourceOf = u => (u && typeof u === 'object' ? `${u.site} ${u.withheld}` : u || '');
+const value = (s, k, i) => (k === 'src' ? sourceOf(s.chains.urls[cols(s.chains).src[i]]) : k === 'brand' ? brandOf(s, i).id : k === 'prov' ? (s.chains.provinces[cols(s.chains).prov[i]]?.code || '') : cols(s.chains)[k]?.[i] ?? '');
 
 const added = [...mb.keys()].filter(id => !ma.has(id)), gone = [...ma.keys()].filter(id => !mb.has(id));
 const changed = [], byField = {};

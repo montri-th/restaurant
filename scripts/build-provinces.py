@@ -2,11 +2,9 @@
 """Country frames for every province (owner 2026-10-28 22:36: the country view shows all provinces, restaurants and
 chain outlets counted together).
 
-Inputs (not committed — public, read-only responses saved by the fetch step, scripts/../tools fetch_provinces.py):
-  --lv0    base-lv0.json (GET https://landometer.com/api/v2/citymeter-v3/base/info/lv0): provinceInfos with id, code
-           (DOPA), abbrEn, nameTh, nameEn, areaSqm
-  --geom   directory with PROVINCE-{uuid}.json responses of
-           GET https://landometer.com/api/v2/citymeter-v3/restaurant/info/geom/{uuid}/PROVINCE plus .meta.json receipts
+Inputs (not committed — read-only responses of the CityMETER service saved by the fetch step):
+  --lv0    base-lv0.json: provinceInfos with id, code (DOPA), abbrEn, nameTh, nameEn, areaSqm
+  --geom   directory with PROVINCE-{id}.json, the outline of each province, plus .meta.json receipts
   --current data/provinces.geojson of the covered provinces (frames dissolved from their subdistricts, kept as they
            are so the subdistrict mosaic still nests exactly)
   --receipts data/boundary-receipts.json (PROVINCE receipts are appended)
@@ -15,6 +13,8 @@ Output: data/provinces.geojson with 77 features — the covered provinces' exist
 PROVINCE outlines of the others, simplified for the country view (display only). areaSqm is the production value.
 """
 import argparse, datetime, hashlib, json, os, shlex, subprocess, sys, tempfile
+
+RECORD = 'CityMETER production boundary record'   # what a published file says for an answer of the service
 
 def load(path):
     with open(path, encoding='utf-8') as f:
@@ -50,8 +50,8 @@ def main():
         geom = value(json.loads(raw))
         if not geom or geom.get('type') not in ('Polygon', 'MultiPolygon'):
             sys.exit(f'missing geometry for province {p["abbrEn"]}')
-        receipts.append({'id': p['id'], 'level': 'PROVINCE', 'url': meta['url'], 'sha256': meta['sha256'], 'bytes': meta['bytes'], 'retrievedAt': meta['retrieved_at']})
-        features.append({'type': 'Feature', 'geometry': geom, 'properties': {'id': p['abbrEn'], 'code': p['code'], 'uuid': p['id'], 'name': p['nameTh'], 'nameEn': p['nameEn'], 'areaSqm': p['areaSqm']}})
+        receipts.append({'id': p['abbrEn'], 'level': 'PROVINCE', 'url': RECORD, 'sha256': meta['sha256'], 'bytes': meta['bytes'], 'retrievedAt': meta['retrieved_at']})
+        features.append({'type': 'Feature', 'geometry': geom, 'properties': {'id': p['abbrEn'], 'code': p['code'], 'name': p['nameTh'], 'nameEn': p['nameEn'], 'areaSqm': p['areaSqm']}})
     tmp = tempfile.mkdtemp(prefix='provinces-')
     raw_path = os.path.join(tmp, 'provinces.raw.json')
     json.dump({'type': 'FeatureCollection', 'features': features}, open(raw_path, 'w', encoding='utf-8'), ensure_ascii=False)
@@ -76,7 +76,7 @@ def main():
     meta = dict(current.get('metadata', {}))
     meta.update({
         'level': 'PROVINCE', 'features': len(allf), 'builtOn': datetime.date.today().isoformat(),
-        'provinceFrames': f'{len(current["features"])} covered provinces dissolved from their subdistricts (unchanged); {len(added)} others from the production PROVINCE outline (GET …/restaurant/info/geom/{{uuid}}/PROVINCE), simplified at interval={a.province_interval} m for the country view (display only)',
+        'provinceFrames': f'{len(current["features"])} covered provinces dissolved from their subdistricts (unchanged); {len(added)} others from the production PROVINCE outline, simplified at interval={a.province_interval} m for the country view (display only)',
         'provinceReceipts': len(receipts),
     })
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
@@ -85,7 +85,7 @@ def main():
     print('provinces.geojson', len(allf), os.path.getsize(a.out))
     receipts_doc.setdefault('provinceReceipts', [])
     receipts_doc['provinceReceipts'] = sorted(receipts, key=lambda r: r['id'])
-    receipts_doc['metadata']['provinceEndpoint'] = 'https://landometer.com/api/v2/citymeter-v3/restaurant/info/geom/{uuid}/PROVINCE'
+    receipts_doc['metadata']['provinceEndpoint'] = RECORD
     receipts_doc['metadata']['provincesRetrievedOn'] = min(r['retrievedAt'] for r in receipts)[:10] if receipts else None
     with open(a.receipts, 'w', encoding='utf-8') as fh:
         json.dump(receipts_doc, fh, ensure_ascii=False, indent=0)

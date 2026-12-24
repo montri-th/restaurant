@@ -1,8 +1,8 @@
 /**
  * Reading-panel views that come from the chain register and the Land hosts. Pure: HTML strings, no DOM or map.
  *
- * Wording contract (owner rules + register README; condensed 2026-10-28 18:27 “caveats เยอะมาก พี่ลบด้วย เอาให้เนียน”;
- * one vocabulary 2026-10-29 “เลิกแยกร้านทะเบียนร้านเครือ”; no caveats 2026-11-03 11:04 “ไม่แสดง caveats”):
+ * Wording contract (owner rules + register README; condensed 2026-10-28;
+ * one vocabulary for both sheets 2026-10-29; no caveats 2026-11-03):
  *  - every view or section ends with ONE provenance line — dataset · source · date · boundary — and at most one
  *    clause that DEFINES the unit above (no limitation, no “not verified”); an inferred value says “อนุมาน”;
  *  - a register outlet is a ร้าน of the population like any other (“สาขาเครือ” in its meta line, its chain first);
@@ -13,7 +13,7 @@
  * Actions (delegated, data-action): open-chains · select-company · select-store · select-land · select-area ·
  * select-venue · filter-brand · back.
  */
-import {esc, num, dec, link, thaiDate, metricTile, heading, entryMarkup, chainChips, outboundRow, sizeFact, foodFact} from './panel.js';
+import {esc, num, dec, link, sourceLink, thaiDate, metricTile, heading, entryMarkup, chainChips, outboundRow, sizeFact, foodFact} from './panel.js';
 import {brandLogoMarkup, getBrandLogo} from './brand-logos.js';
 import {cueMarkup} from './cues.js';
 import {areaWord, districtWord} from './areas.js';
@@ -153,7 +153,7 @@ export function renderCompany({reg, company, chains, rows, withPoint}) {
       <h2>${esc(company.name)}</h2>${company.legal && company.legal !== company.name ? `<p class="subtle">${esc(company.legal)}</p>` : ''}
       <div class="metrics compact">${metricTile(rows.length, 'ร้าน', 'store')}${metricTile(chains.length, 'เครือ', 'brand')}${metricTile(withPoint, 'บนแผนที่', 'area', 'ร้านที่มีพิกัด')}</div>
       ${outboundRow({kind: 'company', name: company.name})}
-      <div class="detail-actions">${company.web ? link(company.web, 'เว็บของบริษัท', 'btn quiet source-link') : ''}</div>
+      <div class="detail-actions">${sourceLink(company, 'web', 'เว็บของบริษัท', 'btn quiet source-link')}</div>
     </section>
     <section class="panel-section"><div class="section-heading">${heading('brand', 'เครือในพอร์ตตามทะเบียน')}<span class="hint">${num(chains.length)}</span></div>${chainRows(chains)}</section>
     ${registerProvenance(reg.meta, 'ประเทศไทย')}`;
@@ -195,7 +195,7 @@ export function renderOutlet({reg, outlet: o, area = null, land = null, sameBran
         <dt>${pic('province')}จังหวัด</dt><dd>${province}</dd>
         ${areaHtml}${landHtml}
         <dt>${pic('place')}พิกัด</dt><dd>${coords}</dd>
-        <dt>แหล่งข้อมูล</dt><dd>${o.source && !apiLike(o.source) ? link(o.source, new URL(o.source).hostname.replace(/^www\./, '')) : o.source ? esc(new URL(o.source).hostname.replace(/^www\./, '')) : 'ทะเบียนวิจัย (ภายใน)'}${o.checked ? `<br><span class="hint">ตรวจ ${esc(thaiDate(o.checked))}</span>` : ''}<br><span class="hint data-number">รหัส ${esc(o.id)}</span></dd>
+        <dt>แหล่งข้อมูล</dt><dd>${o.source && !apiLike(o.source) ? link(o.source, new URL(o.source).hostname.replace(/^www\./, '')) : o.source ? esc(new URL(o.source).hostname.replace(/^www\./, '')) : sourceLink(o, 'source') || 'ทะเบียนวิจัย (ภายใน)'}${o.checked ? `<br><span class="hint">ตรวจ ${esc(thaiDate(o.checked))}</span>` : ''}<br><span class="hint data-number">รหัส ${esc(o.id)}</span></dd>
       </dl>
     </section>
     ${same.total ? `<section class="panel-section"><div class="section-heading">${heading('brand', `${brandLabel(o.brand)} ที่อื่นในจังหวัดเดียวกัน`)}<span class="hint">${num(same.total)} ร้าน</span></div><ul class="outlet-list">${same.list.map(x => entryMarkup(x)).join('')}</ul>${shownOf(same.list.length, same.total, 'ร้าน', same.nearest ? 'ใกล้ที่สุดก่อน' : '')}
@@ -257,7 +257,7 @@ export function renderLand({land, profile, around, groups, venue = null, index =
 }
 
 /**
- * One list for what is in the building (owner 2026-10-28 22:03 “ร้านเครือ กับ ร้านในอาคาร ให้แสดงรวมกันไม่ต้องแยก”):
+ * One list for what is in the building (at the owner's request of 2026-10-28):
  * restaurant rows and chain outlets together, chain first (logo · เครือ · สาขา), A→Z by the primary name; a row the
  * owner moved to the register with a recorded correspondence appears once, as its outlet.
  */

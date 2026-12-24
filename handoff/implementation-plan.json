@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "implementation-plan",
   "productId": "citymeter-restaurants",
-  "productVersion": "0.13.22",
+  "productVersion": "0.13.23",
   "updatedOn": "2026-11-03",
   "brief": "product-brief.json",
   "statement": "product-statement.json",
@@ -508,7 +508,7 @@
     },
     {
       "id": "P13",
-      "title": "0.3.1–0.3.4: one map for both data sets (owner 2026-10-28 16:56 “ผมอยากให้แสดงร่วมกัน”, “ลองร้านเครือแล้วไม่เห็นตึก”) and the fixes of two independent Who reviews",
+      "title": "0.3.1–0.3.4: one map for both data sets (at the owner's request of 2026-10-28) and the fixes of two independent Who reviews",
       "dependsOn": [
         "P12"
       ],
@@ -535,7 +535,7 @@
     },
     {
       "id": "P14",
-      "title": "0.4.0: OpenStreetMap-only Land buildings, points within 10 m drawn inside, one provenance line per view, compact map-first layout (owner 2026-10-28 18:27 “ใช้ OSM อย่างเดียว … caveats เยอะมาก พี่ลบด้วย … จุดร้านอาหารที่ตกริม ๆ ให้รวบเข้าตึกนั้น” and 20:06 “layout หน้าให้กระชับทุก viewport … ใช้ภาพ/logo/icon … ตาม LDS เพื่อลดข้อความ”)",
+      "title": "0.4.0: OpenStreetMap-only Land buildings, points within 10 m drawn inside, one provenance line per view, compact map-first layout (at the owner's request of 2026-10-28)",
       "dependsOn": [
         "P13"
       ],
@@ -566,7 +566,7 @@
     },
     {
       "id": "P15",
-      "title": "0.5.0: building focus — two-point camera, x-ray and see-through occluders for every building being looked at; one in-building list; phone key measured from the sheet (owner 2026-10-28 22:03 “อย่าให้ 3d building mass ตึกอื่นบังอาคารที่กำลังดูอยู่ … 2-point perspective เสมอ … ร้านเครือ กับ ร้านในอาคาร ให้แสดงรวมกัน” and 21:37 built-in browser walk)",
+      "title": "0.5.0: building focus — two-point camera, x-ray and see-through occluders for every building being looked at; one in-building list; phone key measured from the sheet (at the owner's request of 2026-10-28 and 21:37 built-in browser walk)",
       "dependsOn": [
         "P14"
       ],
@@ -586,7 +586,7 @@
     },
     {
       "id": "P16",
-      "title": "0.6.0: one population — the register's outlets counted with the restaurants everywhere (owner 2026-10-28 22:36 “ทำไมทั่วประเทศไม่เห็นทุกจังหวัด … จำนวนร้านต้อง 7x,xxx + 26,xxx แสดงนับรวมกันนะ”); all 77 provinces on the country view (production PROVINCE outlines + receipts, scripts/build-provinces.py); provinces outside the coverage: outlet Aha, pins at every zoom, frame fit; tiles show — where no row carries the value",
+      "title": "0.6.0: one population — the register's outlets counted with the restaurants everywhere (at the owner's request of 2026-10-28); all 77 provinces on the country view (production PROVINCE outlines + receipts, scripts/build-provinces.py); provinces outside the coverage: outlet Aha, pins at every zoom, frame fit; tiles show — where no row carries the value",
       "dependsOn": [
         "P15"
       ],
@@ -614,7 +614,7 @@
     },
     {
       "id": "P17",
-      "title": "0.7.0: one vocabulary across both sheets (owner 2026-10-29 23:39 “ตอนนี้เวบยังแยกร้านทะเบียนร้านเครืออยู่เลย เลิกซะที … ปรับใหม่ให้ search / filter / คำนวณ / aggregate รวมกันทั้งสองตาราง · เอา logo + brand ขึ้นก่อนชื่อสาขา ทั้ง map ป้าย และ side bar · ข้อความใน side bar ให้กระชับ · google search AI mode, streetview, search ด้วย context”) — one chain index (brand filter = chain, brand page replaces the register chain view), derived food type for outlets, brand-first entries with logos, rows without a coordinate said everywhere, fresh province list per render, outbound AI Mode / Street View / Maps row, condensed panel copy",
+      "title": "0.7.0: one vocabulary across both sheets (at the owner's request of 2026-10-29) — one chain index (brand filter = chain, brand page replaces the register chain view), derived food type for outlets, brand-first entries with logos, rows without a coordinate said everywhere, fresh province list per render, outbound AI Mode / Street View / Maps row, condensed panel copy",
       "dependsOn": [
         "P16"
       ],
@@ -646,7 +646,7 @@
     },
     {
       "id": "P18",
-      "title": "0.7.1: register of 2026-10-30 (coordinates + logos) and the 41-colour ramp (owner 2026-10-30 00:43 “ไฟล์อยู่ใน download แล้ว”, 00:54 “color scale always go for 41 colors”) — xlsx dump → build-data (unchanged restaurants.json) → build-chains with --logo-files (408 verified files) → build-land --checked-on 2026-10-30; fixtures refreshed from a run; scales default to 41 classes, legends as ramps",
+      "title": "0.7.1: register of 2026-10-30 (coordinates + logos) and the 41-colour ramp (at the owner's request of 2026-10-30) — xlsx dump → build-data (unchanged restaurants.json) → build-chains with --logo-files (408 verified files) → build-land --checked-on 2026-10-30; fixtures refreshed from a run; scales default to 41 classes, legends as ramps",
       "dependsOn": [
         "P17"
       ],
@@ -677,7 +677,7 @@
     },
     {
       "id": "P19",
-      "title": "0.8.0: register of 2026-11-03 and the parts of the 2 Nov segmentation that need no review (owner 2026-11-03 01:04 “update ตาม googlesheet ที่อัพเดทใหม่ แล้ว leverage ให้ได้ value ตาม product statement ให้มากที่สุด”; QA gate choice “ขึ้นส่วนที่ไม่ต้องรอ QA ก่อน (Recommended)”) — refreshed register (chains.json) and Land join rerun --checked-on 2026-11-03; six price tiers from the source bounds (priceTier, P1–P6, LEGACY_PRICE, lutPicks colours); chain size S1–S5 from 10_CLASSIFICATION (build-segments → segments.json → attachSegments; one chain, one size; CPF never sized); size filter, clickable price/size bars, store/outlet size fact, table size line; food taxonomy, format, occasion, special labels, inferred price and the competitor view held until rules.QA passes; fixtures refreshed from a run",
+      "title": "0.8.0: register of 2026-11-03 and the parts of the 2 Nov segmentation that need no review (at the owner's request of 2026-11-03) — refreshed register (chains.json) and Land join rerun --checked-on 2026-11-03; six price tiers from the source bounds (priceTier, P1–P6, LEGACY_PRICE, lutPicks colours); chain size S1–S5 from 10_CLASSIFICATION (build-segments → segments.json → attachSegments; one chain, one size; CPF never sized); size filter, clickable price/size bars, store/outlet size fact, table size line; food taxonomy, format, occasion, special labels, inferred price and the competitor view held until rules.QA passes; fixtures refreshed from a run",
       "dependsOn": [
         "P18"
       ],
@@ -713,7 +713,7 @@
     },
     {
       "id": "P20",
-      "title": "0.9.2: the food taxonomy on the page, labelled อนุมาน (owner 2026-11-03 16:59 “เปิดให้ทุกคนเห็นตอนนี้”) — build-segments emits group and sub-group per row with the codebook in meta.food; attachSegments → FOOD, foodMatch, foodLabel, foodMix; filter #food (?food=), overview chips, area / district / venue / building section, store / outlet fact; lens clears it; INV40 narrowed, INV43 added",
+      "title": "0.9.2: the food taxonomy on the page, labelled อนุมาน (at the owner's request of 2026-11-03) — build-segments emits group and sub-group per row with the codebook in meta.food; attachSegments → FOOD, foodMatch, foodLabel, foodMix; filter #food (?food=), overview chips, area / district / venue / building section, store / outlet fact; lens clears it; INV40 narrowed, INV43 added",
       "dependsOn": [
         "P19"
       ],
