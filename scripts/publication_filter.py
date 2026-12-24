@@ -18,9 +18,10 @@ nothing.
 3. The address of a CityMETER service, with the area ids in it, becomes the plain name of that source. The record's
    dates stay.
 4. A field the configuration drops (a shop's telephone, an area id nothing reads) is left out: a key (`drop`), or a
-   column of a table of rows (`columns`).
+   column of a table of rows (`columns`). In a list read by position the place stays and holds null (`blank`).
 5. A receipt that binds a cleaned file by its SHA-256 names the published bytes: one hash (`stamps`; the hash of the file
-   the receipt was made from stays beside it in `builtFrom`) or a list of files (`manifests`, `assetManifest`).
+   the receipt was made from stays beside it in `builtFrom`) or a list of files (`manifests`, `assetManifest`, and a
+   sha256sum list, `checksums`).
 """
 import argparse, fnmatch, hashlib, json, re, sys
 from collections import Counter
@@ -104,7 +105,7 @@ def suspicious(raw, name, config):
     """Whether the text of a file holds anything this step may have to take out (a quick look; `clean` decides)."""
     plain = link_text(raw) if '%' in raw else raw
     return bool(SERVICE.search(raw) or any(look.search(plain) for look in LOOK) or (config.get('countsIn') or {}).get('file') == name
-                or any(fnmatch.fnmatchcase(name, d['file']) and f'"{d["path"].rsplit(".", 1)[-1]}"' in raw for d in config.get('drop', []))
+                or any(fnmatch.fnmatchcase(name, d['file']) and f'"{d["path"].rsplit(".", 1)[-1]}"' in raw for d in config.get('drop', []) + config.get('blank', []))
                 or any(fnmatch.fnmatchcase(name, c['file']) and any(f'"{field}"' in raw for field in c['drop']) for c in config.get('columns', [])))
 
 
@@ -119,6 +120,7 @@ def clean(obj, name, counts=None, config=None):
     drops = [d for d in config.get('drop', []) if fnmatch.fnmatchcase(name, d['file'])]
     keep = [k['path'] for k in config.get('keep', []) if fnmatch.fnmatchcase(name, k['file'])]
     tables = [t['path'] for t in config.get('tables', []) if fnmatch.fnmatchcase(name, t['file'])]
+    blank = {b['path']: b['at'] for b in config.get('blank', []) if fnmatch.fnmatchcase(name, b['file'])}
     for c in config.get('columns', []):
         if fnmatch.fnmatchcase(name, c['file']):
             node = obj
@@ -170,6 +172,10 @@ def clean(obj, name, counts=None, config=None):
                     out[PAIR.get(key, key) + 'Withheld'] = held_back
                 else:
                     out[key] = walk(value, here)
+                    at = next((n for path, n in blank.items() if isinstance(value, list) and fnmatch.fnmatchcase(here, path)), None)
+                    if at is not None and len(value) > at and out[key][at] is not None:
+                        out[key][at] = None
+                        counts['blank:' + key] += 1
             return out
         if isinstance(node, list):
             return [entry(v, path + '[]') if isinstance(v, str) and not isinstance(v, Number) and not matches(path + '[]', keep) else walk(v, path + '[]') for v in node]
@@ -297,7 +303,9 @@ def main():
             path.write_text(dumps(obj, *style) + end, encoding='utf-8')
         print(f"{s['file']}: {field} names {s['of']} as published")
     # A list of files with their bytes (the manifest of delivered assets, a receipt's outputs): the entries of the files
-    # this step reads. `each` is the path to the entries (`*` for every key), `name` the field with the file's path ('' = the key).
+    # this step reads. `each` is the path to the entries (`*` for every key), `name` the field with the file's path ('' = the
+    # key), `base` the folder that path starts from; a plain map of names and hashes gives `of` instead, the path of a file
+    # with {} for its name.
     manifests = config.get('manifests', []) + ([{'file': config['assetManifest'], 'each': 'files.*', 'name': 'path'}] if config.get('assetManifest') else [])
     ours = {name for _, name in files(config)} | {s['file'] for s in config.get('stamps', [])} | {m['file'] for m in manifests}
     for m in manifests:
@@ -306,21 +314,38 @@ def main():
         entries, changed = [('', obj)], 0
         for key in m['each'].split('.'):
             entries = [(k, v) for _, node in entries for k, v in (node.items() if isinstance(node, dict) else enumerate(node)) if key in ('*', str(k))]
-        for key, entry in entries:
-            name = entry.get(m['name'], '') if m['name'] else key
+        for _, hashes in entries if m.get('of') else []:
+            for key in hashes:
+                now = hashlib.sha256((ROOT / m['of'].replace('{}', key)).read_bytes()).hexdigest()
+                changed += hashes[key] != now
+                hashes[key] = now
+        for key, entry in [] if m.get('of') else entries:
+            name = m.get('base', '') + (entry.get(m['name'], '') if m['name'] else key)
             if name not in ours or not isinstance(entry.get('sha256'), str):
                 continue
             raw = (ROOT / name).read_bytes()
             now = hashlib.sha256(raw).hexdigest()
             if entry['sha256'] != now:
                 entry['sha256'], changed = now, changed + 1
-                if 'bytes' in entry:
-                    entry['bytes'] = len(raw)
+                for size in ('bytes', 'size_bytes'):
+                    if size in entry:
+                        entry[size] = len(raw)
         if changed:
             touched.append(m['file'])
             if not a.check:
                 path.write_text(dumps(obj, *style) + end, encoding='utf-8')
             print(f"{m['file']}: {changed} entries name the published bytes")
+    # A sha256sum list: its paths start from `base`, its lines stay in the order of the hashes.
+    for c in config.get('checksums', []):
+        path = ROOT / c['file']
+        old = path.read_text(encoding='utf-8')
+        names = [line.split('  ', 1)[1] for line in old.splitlines()]
+        new = '\n'.join(sorted(f"{hashlib.sha256((ROOT / (c['base'] + n)).read_bytes()).hexdigest()}  {n}" for n in names)) + '\n'
+        if new != old:
+            touched.append(c['file'])
+            if not a.check:
+                path.write_text(new, encoding='utf-8')
+            print(f"{c['file']}: names the published bytes")
     print(json.dumps({'files': len(touched), **{k: v for k, v in sorted(total.items())}}, ensure_ascii=False))
     if a.check and touched:
         sys.exit(1)
