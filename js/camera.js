@@ -137,11 +137,11 @@ export function fitPitched(map, bounds, {preset = 'city', padding = {top: 24, bo
   return target;
 }
 
-/** Fly to a point under a preset keeping at least `zoom`; `offset` lifts the target (mobile sheet). */
-export function framePoint(map, lngLat, {preset = 'model', zoom = 16, offset = [0, 0], animate = true, duration = 650} = {}) {
+/** Fly to a point under a preset keeping at least `zoom` (`exact`: at that zoom, also from a closer view); `offset` lifts the target (mobile sheet). */
+export function framePoint(map, lngLat, {preset = 'model', zoom = 16, exact = false, offset = [0, 0], animate = true, duration = 650} = {}) {
   const p = CAMERA[preset] || CAMERA.plan;
   setFov(map, p.fov);
-  const options = {center: lngLat, zoom: Math.max(map.getZoom(), zoom), pitch: p.pitch, bearing: p.bearing, padding: shiftPadding(map, p.shift || 0), offset};
+  const options = {center: lngLat, zoom: exact ? zoom : Math.max(map.getZoom(), zoom), pitch: p.pitch, bearing: p.bearing, padding: shiftPadding(map, p.shift || 0), offset};
   // jumpTo has no offset: an instant frame is a zero-length ease, so the point still lands above a phone's sheet.
   if (animate) map.flyTo({...options, duration}); else map.easeTo({...options, duration: 0});
   return options;

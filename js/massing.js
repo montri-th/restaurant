@@ -32,6 +32,7 @@
  */
 import {parseVectorTile, tileToLonLat, lonLatToTileUnits, tilesForBBox, metresPerTileUnit} from './mvt.js';
 import {clipRingToBox, offsetRing, roundRing, isClockwise, ringsIntersect, cleanRing, signedArea, pointInRing} from './geometry.js';
+import {LOOK} from './look.js';
 
 export const CITY_LAYER = 'city-massing';
 export const FOCUS_SOURCE = 'focus-massing';
@@ -46,10 +47,8 @@ export const OCCLUDER_LAYER = 'focus-massing-occluding';
  * venue becomes see-through; the venue's own host building (buildings.js) stays
  * opaque because it is the data layer.
  */
-export const SCENE = Object.freeze({
-  default: {city: 0.22, focus: 1, occluder: 0.18},
-  eye: {city: 0.16, focus: 0.62, occluder: 0.14},
-});
+const tiers = ({city, focus, between}) => ({city, focus, occluder: between});
+export const SCENE = Object.freeze({default: tiers(LOOK.greys.rest), eye: tiers(LOOK.greys.open)});
 /**
  * Distance fade of the city tier (owner decision 2026-10-22: buildings outside
  * the focus are almost transparent and fade out with distance). MapLibre has no
@@ -57,11 +56,11 @@ export const SCENE = Object.freeze({
  * anchor (area centroid) is written to feature-state once; the colour then
  * interpolates from the quiet tone to the ground tone (= invisible).
  */
-export const FADE_NEAR_M = 500;
-export const FADE_FAR_M = 2200;
-export const TILE_ZOOM = 14;
-export const MAX_TILES = 9;
-export const HEIGHT_LIFT_M = 0.35;
+export const FADE_NEAR_M = LOOK.fadeM.near;
+export const FADE_FAR_M = LOOK.fadeM.far;
+export const TILE_ZOOM = LOOK.tiles.zoom;
+export const MAX_TILES = LOOK.tiles.max;
+export const HEIGHT_LIFT_M = LOOK.liftM;
 
 /**
  * Stable, unique id of one focus building: its z14 tile and the ordinal of the
@@ -76,13 +75,10 @@ export function focusFeatureId(tile, ordinal) {
 }
 
 /** Display radius (m) for corner rounding at a map zoom: ~4 px, kept within 3–12 m. */
-export function roundingRadiusM(zoom, latitude = 13.75) {
-  const metresPerPixel = (156543.03392 * Math.cos((latitude * Math.PI) / 180)) / 2 ** zoom;
-  return Math.min(12, Math.max(3, 4 * metresPerPixel));
-}
+export const roundingRadiusM = (zoom, latitude = 13.75) => LOOK.cornerM(zoom, latitude);
 
 /** Outward offset (m) that keeps a fillet of radius r enclosing the original (see geometry.roundRing). */
-export const encloseOffsetM = r => Math.max(1, r / 2.5);
+export const encloseOffsetM = r => LOOK.offsetM(r);
 
 function bboxOfRings(rings) {
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
@@ -253,7 +249,7 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
   const before = beforeId && map.getLayer(beforeId) ? beforeId : undefined;
   if (map.getSource(sourceId) && !map.getLayer(CITY_LAYER)) {
     map.addLayer({
-      id: CITY_LAYER, type: 'fill-extrusion', source: sourceId, 'source-layer': 'building', minzoom: 13,
+      id: CITY_LAYER, type: 'fill-extrusion', source: sourceId, 'source-layer': 'building', minzoom: LOOK.tiles.quietMinZoom,
       filter: cityFilter(),
       paint: {
         'fill-extrusion-color': cityColor(),
@@ -279,7 +275,7 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
       'fill-extrusion-opacity': SCENE.default.focus,
       'fill-extrusion-vertical-gradient': true,
     },
-  }, before);
+  }, map.getLayer(CITY_LAYER) ? CITY_LAYER : before);
   map.addLayer({
     id: OCCLUDER_LAYER, type: 'fill-extrusion', source: FOCUS_SOURCE, minzoom: 13,
     filter: occluderFilter(),
@@ -299,7 +295,7 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
       'fill-extrusion-color': palette.venue,
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': ['get', 'base'],
-      'fill-extrusion-opacity': 0.92,
+      'fill-extrusion-opacity': LOOK.place.opacity,
       'fill-extrusion-vertical-gradient': true,
     },
   }, before);

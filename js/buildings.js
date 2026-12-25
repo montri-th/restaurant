@@ -1,3 +1,4 @@
+import {LOOK} from './look.js';
 /**
  * Host buildings of venue candidates — shown at venue level only.
  *
@@ -63,11 +64,11 @@ export function installVenueBuildings(map, geojson, options = {}) {
   const before = options.beforeId && map.getLayer(options.beforeId) ? options.beforeId : undefined;
   map.addSource(SOURCE, {type: 'geojson', data: {type: 'FeatureCollection', features: []},
     attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · CityMETER'});
-  const palette = colors(theme);
+  const palette = colors(theme), shaper = LOOK.shaper(map);
   map.addLayer({id: EXTRUSION, type: 'fill-extrusion', source: SOURCE, minzoom: 14, filter: ['==', ['get', 'render_as'], 'extrusion'],
     layout: {visibility: enabled ? 'visible' : 'none'},
     paint: {'fill-extrusion-color': palette.fill, 'fill-extrusion-height': ['get', 'display_height_m'], 'fill-extrusion-base': ['get', 'display_base_m'],
-      'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true}}, before);
+      'fill-extrusion-opacity': LOOK.place.opacity, 'fill-extrusion-vertical-gradient': true}}, before);
   map.addLayer({id: OUTLINE, type: 'line', source: SOURCE, minzoom: 12, filter: ['==', ['get', 'geometry_role'], outlineRole],
     layout: {visibility: enabled ? 'visible' : 'none'},
     paint: {'line-color': palette.ink, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, .6, 17, 1.5]}}, before);
@@ -79,7 +80,8 @@ export function installVenueBuildings(map, geojson, options = {}) {
     if ('theme' in next) theme = next.theme || 'light';
     displayed = originals.filter(f => list(f.properties?.venue_ids).some(id => venueIds.has(id)))
       .map(f => ({...f, properties: {...f.properties, height_label: buildingHeightLabel(f.properties)}}));
-    map.getSource(SOURCE)?.setData({type: 'FeatureCollection', features: displayed});
+    // The walls get the corner of the buildings round them (js/look.js); an outline on the ground keeps the source's line.
+    map.getSource(SOURCE)?.setData({type: 'FeatureCollection', features: displayed.map(f => (f.properties.render_as === 'extrusion' ? shaper.shaped(f) : f))});
     const p = colors(theme);
     if (map.getLayer(EXTRUSION)) { map.setLayoutProperty(EXTRUSION, 'visibility', enabled ? 'visible' : 'none'); map.setPaintProperty(EXTRUSION, 'fill-extrusion-color', p.fill); }
     if (map.getLayer(OUTLINE)) { map.setLayoutProperty(OUTLINE, 'visibility', enabled ? 'visible' : 'none'); map.setPaintProperty(OUTLINE, 'line-color', p.ink); }
