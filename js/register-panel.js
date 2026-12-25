@@ -162,7 +162,7 @@ export function renderCompany({reg, company, chains, rows, withPoint}) {
 const apiLike = url => /(^https?:\/\/[^/]*\bapi\b)|\/api\/|\/v\d+\//i.test(url);
 
 /** An outlet, chain first: logo · เครือ · สาขา, then the facts the register records and the outbound searches. */
-export function renderOutlet({reg, outlet: o, area = null, land = null, sameBrand = {list: [], total: 0}, group = null}) {
+export function renderOutlet({reg, outlet: o, area = null, land = null, sameBrand = {list: [], total: 0}, group = null, lone = ''}) {
   const same = Array.isArray(sameBrand) ? {list: sameBrand, total: sameBrand.length, nearest: false} : sameBrand;
   const logo = getBrandLogo(o.brand);
   // The register's own coordinate; a pin drawn inside its Land building keeps the source values here.
@@ -193,7 +193,7 @@ export function renderOutlet({reg, outlet: o, area = null, land = null, sameBran
         ${o.address ? `<dt>${pic('place')}ที่อยู่</dt><dd>${esc(o.address)}</dd>` : ''}
         ${o.floor || o.unit || o.zone ? `<dt>ชั้น/ยูนิต</dt><dd>${esc([o.zone && `ฝั่ง ${o.zone}`, floorLabel(o.floor), o.unit && `ยูนิต ${o.unit}`].filter(Boolean).join(' · '))}</dd>` : ''}
         <dt>${pic('province')}จังหวัด</dt><dd>${province}</dd>
-        ${areaHtml}${landHtml}
+        ${areaHtml}${landHtml}${lone ? `<dt>${pic('building')}อาคาร</dt><dd>${esc(lone)}</dd>` : ''}
         <dt>${pic('place')}พิกัด</dt><dd>${coords}</dd>
         <dt>แหล่งข้อมูล</dt><dd>${o.source && !apiLike(o.source) ? link(o.source, new URL(o.source).hostname.replace(/^www\./, '')) : o.source ? esc(new URL(o.source).hostname.replace(/^www\./, '')) : sourceLink(o, 'source') || 'ทะเบียนวิจัย (ภายใน)'}${o.checked ? `<br><span class="hint">ตรวจ ${esc(thaiDate(o.checked))}</span>` : ''}<br><span class="hint data-number">รหัส ${esc(o.id)}</span></dd>
       </dl>
