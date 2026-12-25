@@ -42,7 +42,7 @@ const DEC2 = new Intl.NumberFormat('th-TH', {minimumFractionDigits: 2, maximumFr
  */
 export const dens = n => (n == null || !Number.isFinite(n) ? '—' : n === 0 ? '0' : n < 0.01 ? '<0.01' : n < 1 ? DEC2.format(n) : DEC1.format(n));
 const km = n => (n >= 10 ? NUMBER.format(n) : DEC1.format(n));
-const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; } catch { return ''; } };
 
 export function link(url, label, cls = 'source-link') {
   const u = safeURL(url);

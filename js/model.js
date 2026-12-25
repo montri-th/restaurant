@@ -443,7 +443,7 @@ export function mixOf(rows, groups) {
 }
 
 export const safeURL = value => {
-  try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; }
+  try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; }
   catch { return ''; }
 };
 
