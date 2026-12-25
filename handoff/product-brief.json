@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-brief",
   "productId": "citymeter-restaurants",
-  "productVersion": "0.13.29",
+  "productVersion": "0.13.30",
   "updatedOn": "2026-11-10",
   "datasetCheckedOn": "2026-10-22 (restaurants) · register 2026-10-25/31, read back 2026-10-30, workbook read 2026-11-03 · classification 2026-11-02 (unreviewed; chain size, price tiers and — by owner decision 2026-11-03 16:59 — the food taxonomy labelled อนุมาน) · Land join 2026-11-03",
   "language": "th",
@@ -845,7 +845,7 @@
     "core": "data/restaurants.json (columnar; meta, priceBuckets, groups, types, typeGroup, areas, brands, venues, cols, brand, venue, venueEntity, venueMatch)",
     "areas": "data/areas.geojson (581), data/districts.geojson (90), data/provinces.geojson (77: 7 dissolved + 70 production outlines), data/boundary-receipts.json (581 subdistrict + 70 PROVINCE receipts)",
     "hostBuildings": "data/venue-buildings.geojson (26 venues, 61 features; MBK Center parts by CityMETER uuid)",
-    "logos": "data/brand-logos.json (563: 155 from the portable manifest + 408 from the register folder, 0.7.1), data/venue-logos.json (157)",
+    "logos": "data/brand-logos.json (631: 155 from the portable manifest + 408 from the register folder, 0.7.1, + 68 of the register read of 2026-12-26), data/venue-logos.json (157)",
     "snapshot": {
       "rows": 70214,
       "provinces": 7,
@@ -880,55 +880,63 @@
     "register": "data/chains.json (columnar; meta, provinces (77), areas, companies, brands, urls, cols id/name/brand/company/lat/lon/prov/provBy/area/ev/st/geo/floor/unit/addr/src/checked)",
     "land": "data/land.json (meta, hosts, snapshot [[key, building, rel, d]], chains [[outlet_id, building, rel, d]]) + data/land-buildings.geojson (land_host_building outline/LOD1 block + land_host_building_part LOD2 parts)",
     "registerSnapshot": {
-      "asOf": "2026-11-10 (workbook read 2026-11-10 02:11 after the Yoguruto rows were appended; owner read-back 2026-10-30)",
-      "outlets": 28306,
-      "brandsWithOutlets": 982,
-      "brandProfiles": 1315,
+      "asOf": "2026-12-26 (sheet read 2026-12-26 03:14, last changed 2026-12-20 15:12)",
+      "outlets": 28433,
+      "brandsWithOutlets": 990,
+      "brandProfiles": 1322,
       "companyRecords": 421,
-      "withPoint": 23040,
-      "approxOnly": 1010,
-      "inCoveredSubdistricts": 12045,
-      "provinceByPoint": 23032,
-      "provinceByText": 2986,
-      "noProvince": 2288,
+      "withPoint": 23059,
+      "approxOnly": 1003,
+      "inCoveredSubdistricts": 12064,
+      "provinceByPoint": 23051,
+      "provinceByText": 3113,
+      "noProvince": 2269,
       "pointOutsideProvinces": 8,
       "evidence": {
-        "primary": 21025,
-        "secondary": 4863,
+        "primary": 21069,
+        "secondary": 4946,
         "cart": 2418
       },
       "status": {
-        "listed": 22637,
-        "pending": 5515,
+        "listed": 22754,
+        "pending": 5525,
         "temporary": 110,
         "closed": 44
       },
       "geometry": {
         "brand": 13151,
-        "other": 9889,
+        "other": 9908,
         "host": 0
       },
       "logos": {
-        "brandsLinked": 541,
+        "brandsLinked": 609,
         "profilesWithFile": 553,
-        "assetsShipped": 563,
+        "assetsShipped": 631,
         "folderFiles": 577,
-        "filesAdded": 408
+        "filesAdded": 68
       },
-      "checked": "2026-10-25/2026-11-10 · readBackOn 2026-10-30",
-      "receipt": "data/chains.json meta of the 2026-11-10 build (brandProfiles, stats, evidence, status, geometry, logos); the read of 2026-11-09 (27,954 outlets, 22,710 with a point) went into the same unpublished 0.12.0 and the read of 2026-11-10 adds the Yoguruto branch list (+352 outlets, +330 points); logos unchanged since 0.7.1 (the rebuilt 408 files are byte-identical)",
+      "checked": "2026-10-25/2026-12-14 · readBackOn 2026-10-30",
+      "receipt": "data/chains.json meta of the 2026-12-26 build; compared with the read of 2026-11-10: +127 outlets (8 new brands, 101 outlets; Baron’s Bar +25; one brand +1), 19 Maguro outlets gained a point, none gone; 68 brand logos added",
       "previous": {
-        "asOf": "2026-11-03",
-        "outlets": 27527,
-        "brandsWithOutlets": 907,
-        "brandProfiles": 1249,
-        "companyRecords": 397,
-        "withPoint": 22547,
-        "inCoveredSubdistricts": 11649,
-        "provinceByPoint": 22539,
-        "provinceByText": 2752,
-        "noProvince": 2236,
-        "logosLinked": 541
+        "asOf": "2026-11-10",
+        "outlets": 28306,
+        "brandsWithOutlets": 982,
+        "brandProfiles": 1315,
+        "companyRecords": 421,
+        "withPoint": 23040,
+        "previous": {
+          "asOf": "2026-11-03",
+          "outlets": 27527,
+          "brandsWithOutlets": 907,
+          "brandProfiles": 1249,
+          "companyRecords": 397,
+          "withPoint": 22547,
+          "inCoveredSubdistricts": 11649,
+          "provinceByPoint": 22539,
+          "provinceByText": 2752,
+          "noProvince": 2236,
+          "logosLinked": 541
+        }
       }
     },
     "landSnapshot": {
@@ -1310,7 +1318,7 @@
     "site": "GitHub Pages from main /root",
     "handoff": "dist/CityMETER-Restaurants-Developer-Handoff.zip (START_HERE.md, RELEASE_RECEIPT.json, evidence/, source/)",
     "liveCheck": "npm run verify:live",
-    "cacheTag": "?v=20261225-r8 on every entry file and, through the import map in index.html, on every ES module; bump it with package.json version (tests/release.test.js)",
+    "cacheTag": "?v=20261225-r9 on every entry file and, through the import map in index.html, on every ES module; bump it with package.json version (tests/release.test.js)",
     "extras": "data/chains.json loads with the snapshot before the first paint since 0.6.0 (one population), and data/segments.json (199,896 bytes, 0.8.0) with them — missing or misaligned, every row stays unsized and the size filter hides; data/land.json + land-buildings.geojson (≈ 1.6 MB) load after the first paint (before it when the URL opens a Land view)"
   },
   "registerContract": {

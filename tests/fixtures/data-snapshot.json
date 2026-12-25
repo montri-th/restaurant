@@ -1,13 +1,13 @@
 {
  "rule": "Numbers the tests pin that move with the register. Written by npm run fixtures from a run, never by hand; history keeps what each refresh replaced (newest first).",
  "generatedFrom": {
-  "registerReadAt": "2026-11-10T02:11:04+07:00",
-  "sourceSha256": "9ee7c6dbc21f092cffed642a30679ec179ed26db3dba4dc2c809ff21f6f0d83d",
+  "registerReadAt": "2026-12-26T03:14:00+07:00",
+  "sourceSha256": "1272c4504c614864843769cd265b333351f38f04e2650cd31281f62d7030eea3",
   "files": {
-   "data/restaurants.json": "052bad68ef5a1b893977240c2a09c9aecff2c345f52d1718fe005a0d8aceb641",
-   "data/chains.json": "4fcafabf6c367932528b4bded732f0605844dc8767cfe8208c0e06af61fdb671",
-   "data/segments.json": "77e8f4e7eb79d67f6ea63f98971aec0ba487de9963ceaa78957e54e963deb677",
-   "data/land.json": "be6ea7fa7ec3024f50083c3d9bf834b08a15646bd0716fdef2c024bc7418f74f",
+   "data/restaurants.json": "e8ec0c316ac5503af7beb30f44b3aa630b55815afd9fcdfcbfbdc6307c05ca20",
+   "data/chains.json": "d70da17c91e775ed0e82f2eb122261062496a18062e1b4aea944d46b625ff998",
+   "data/segments.json": "364d066217d47bfd58321baf6ba93ae1f410347f200a8e7866f11da61ac7dd70",
+   "data/land.json": "a693f521e7611c5bcbd585ca3bf59bdd15aaefa8893d361a617aed712764ae92",
    "data/land-buildings.geojson": "077df2c2775d1b4db7f2bda5c896645a412e73e0af025088a22846275fa382e5"
   }
  },
@@ -50,7 +50,7 @@
   ],
   "food.mix": {
    "classified": 68887,
-   "unclassified": 28399,
+   "unclassified": 28526,
    "rows": 46626,
    "outlets": 22261
   },
@@ -67,9 +67,9 @@
   ],
   "lens.chains.share": {
    "count": 199,
-   "total": 724,
+   "total": 726,
    "baselineCount": 7863,
-   "baselineTotal": 81025
+   "baselineTotal": 81044
   },
   "lens.chains.top": [
    [
@@ -86,17 +86,17 @@
    ]
   ],
   "lens.chains.total": 23,
-  "provinces.unknown": 2288,
+  "provinces.unknown": 2269,
   "segments.attached": {
-   "attached": 96120,
+   "attached": 96247,
    "lifted": 750,
    "ok": true,
    "food": 68887
   },
   "segments.bySize": {
-   "S1": 67452,
-   "S2": 1221,
-   "S3": 3539,
+   "S1": 67454,
+   "S2": 1232,
+   "S3": 3653,
    "S4": 6489,
    "S5": 17419
   },
@@ -116,6 +116,37 @@
   }
  },
  "history": [
+  {
+   "until": "2026-11-10T02:11:04+07:00",
+   "values": {
+    "food.mix": {
+     "classified": 68887,
+     "unclassified": 28399,
+     "rows": 46626,
+     "outlets": 22261
+    },
+    "lens.chains.share": {
+     "count": 199,
+     "total": 724,
+     "baselineCount": 7863,
+     "baselineTotal": 81025
+    },
+    "provinces.unknown": 2288,
+    "segments.attached": {
+     "attached": 96120,
+     "lifted": 750,
+     "ok": true,
+     "food": 68887
+    },
+    "segments.bySize": {
+     "S1": 67452,
+     "S2": 1221,
+     "S3": 3539,
+     "S4": 6489,
+     "S5": 17419
+    }
+   }
+  },
   {
    "until": "2026-11-09T20:26:57+07:00",
    "values": {
