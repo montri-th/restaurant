@@ -160,5 +160,5 @@ test('draw order contract: massing tiers are inserted before the host extrusion 
   map.addLayer({id: 'water-name', type: 'symbol'});
   map.addLayer({id: HOST_LAYERS.extrusion, type: 'fill-extrusion'}, 'water-name');
   installMassing(map, {beforeId: HOST_LAYERS.extrusion, colors: {}, tileUrl: () => ''});
-  assert.deepEqual(map.layers, [CITY_LAYER, FOCUS_LAYER, OCCLUDER_LAYER, VENUE_LAYER, HOST_LAYERS.extrusion, 'water-name']);
+  assert.deepEqual(map.layers, [FOCUS_LAYER, CITY_LAYER, OCCLUDER_LAYER, VENUE_LAYER, HOST_LAYERS.extrusion, 'water-name']);
 });
