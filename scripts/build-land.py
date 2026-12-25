@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Spatial-join check of restaurants against the buildings of the registry's Land datasets — OpenStreetMap only.
 
-Owner requests 2026-10-28: “ฝากเช็ค spatial join กับ อาคาร/พื้นที่ ใน dataset กลุ่ม Land ใน registry sheet”, “รูปทรงอาคารถ้ามี
-LOD > 1 … ให้ใช้ที่ละเอียดกว่าแทน” and, at 18:27, “ใช้ OSM อย่างเดียว เหมือน web demo ของ dataset อื่น ๆ ใน registry …
-จุดร้านอาหารที่ตกริม ๆ ให้รวบเข้าตึกนั้นให้หมดเลย”.
+At the owner's request of 2026-10-28: a spatial join with the buildings and areas of the registry's Land datasets, the more
+detailed shape where a building has LOD > 1, OpenStreetMap buildings only, and points at the edge of a building drawn in it.
 The registry (R11_LAND_LOCATION) lists four Land datasets — Shopping Centers & Retail Venues, Hotel, Office and
 Industrial Estates — and R12_DATASET_LINKS keeps one host_context_enrichment link from each to Restaurants. This script
 runs that join for the seven provinces the restaurant data covers.
@@ -37,6 +36,9 @@ import argparse, sys, collections, glob, gzip, json, math, os, re
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, mapping
 from shapely.ops import unary_union, nearest_points
 from shapely.strtree import STRtree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from publication_filter import clean  # noqa: E402  (contact data and service addresses never reach a published file)
 
 Z, EXTENT = 14, 4096
 N = 2 ** Z
@@ -602,11 +604,18 @@ def main():
                                          'geometry_role': 'land_host_building'}})
     host_keep = sorted({i for b in used for i in buildings[b]['hosts']})
     host_records = []
+    # A sheet venue (07_VENUES) and a shopping host that record the same CityMETER shopping centre: the host names the
+    # venue by the sheet's own id; the centre's CityMETER id stays in the research files.
+    centre_of = {text(v.get('venue_candidate_id')): text(v.get('citymeter_shopping_center_id')) for v in load(a.sheet1, '07_VENUES')}
+    sheet_venues = collections.defaultdict(list)
+    for v in rj['venues']:
+        if centre_of.get(v['id']):
+            sheet_venues[centre_of[v['id']]].append(v['id'])
     for i in host_keep:
         e = land[i]
         host_records.append({'id': e['id'], 'ds': e['ds'], 'name': e['name'], 'nameEn': e.get('nameEn', ''), 'type': e['type'], 'area': e['area'],
                              'lon': round(e['lon'], 7), 'lat': round(e['lat'], 7), 'fp': remap.get(e.get('fp'), -1), 'fpBy': e.get('fpBy', ''),
-                             **({'uuid': e['uuid']} if e.get('uuid') else {}), **({'role': e['role']} if e.get('role') else {})})
+                             **({'venues': sheet_venues[e['uuid']]} if sheet_venues.get(e.get('uuid')) else {}), **({'role': e['role']} if e.get('role') else {})})
     REL = {'in': 0, 'near': 2}
     shapes_as_of = ''
     m = re.search(r'(\d{4})(\d{2})(\d{2})', str(osm_meta.get('source', '')))
@@ -631,10 +640,10 @@ def main():
     }
     os.makedirs(os.path.join(a.out, 'data'), exist_ok=True)
     with open(os.path.join(a.out, 'data', 'land.json'), 'w', encoding='utf-8') as fh:
-        json.dump(land_json, fh, ensure_ascii=False, separators=(',', ':'))
+        json.dump(clean(land_json, 'data/land.json'), fh, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(a.out, 'data', 'land-buildings.geojson'), 'w', encoding='utf-8') as fh:
-        json.dump({'type': 'FeatureCollection', 'metadata': {'attribution': '© OpenStreetMap contributors (ODbL) via OpenFreeMap / OpenMapTiles · building parts: registry (OpenStreetMap-derived)',
-                   'source': f"Land building outlines of the 2026-10-28 restaurant join check — {osm_meta.get('source', 'OpenFreeMap z14 building layer')}"}, 'features': feats}, fh, ensure_ascii=False, separators=(',', ':'))
+        json.dump(clean({'type': 'FeatureCollection', 'metadata': {'attribution': '© OpenStreetMap contributors (ODbL) via OpenFreeMap / OpenMapTiles · building parts: registry (OpenStreetMap-derived)',
+                   'source': f"Land building outlines of the 2026-10-28 restaurant join check — {osm_meta.get('source', 'OpenFreeMap z14 building layer')}"}, 'features': feats}, 'data/land-buildings.geojson'), fh, ensure_ascii=False, separators=(',', ':'))
     per_ds = collections.defaultdict(collections.Counter)
     for e in land:
         per_ds[e['ds']]['points'] += 1

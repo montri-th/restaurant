@@ -26,7 +26,7 @@ export const PICTOGRAM_CONTRACT = Object.freeze({
   glyphs: Object.freeze({brand: '\uEAD5', store: '\uEA12', venue: '\uE54C', area: '\uE55B', province: '\uE7F1', exclusive: '\uF09A', gla: '\uEA49', segment: '\uE72C'}),
   status: 'test exception to LDS nav-7 (owner 2026-10-22)',
   fallback: 'Text labels carry the meaning; pictograms stay hidden until the font has loaded.',
-  // The 12-glyph extension, approved by the owner 2026-11-03 (“อนุมัติราว 12 ตัว”), same family and axes in its own file
+  // The 12-glyph extension, approved by the owner 2026-11-03, same family and axes in its own file
   // (scripts/build-pictogram-food.py); beside a label, never instead of a category, evidence or rating label (ICON-01).
   extension: Object.freeze({
     file: 'assets/icons/material-pictogram-food-300.woff2', bytes: 2380,

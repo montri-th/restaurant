@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Restaurants pictogram extension: 12 Material Symbols Rounded glyphs (Apache 2.0).
 
-Owner approval 2026-11-03 (answer “อนุมัติราว 12 ตัว”): food-group, price, building, place and
+Approved by the owner 2026-11-03: food-group, price, building, place and
 filter pictograms beside their labels — never instead of a label (LDS ICON-01). Static instance
 at the LDS axes for this family (FILL 0, wght 300, GRAD 0, opsz 24), subset to the glyphs below,
 written as WOFF2 beside the 8-glyph subset of 2026-10-22, which stays byte-identical (it came
@@ -75,7 +75,7 @@ def main(src, codepoints):
         'axes': AXES,
         'glyphs': {role: {'name': name, 'codepoint': f'U+{cp:04X}'} for role, (name, cp) in GLYPHS.items()},
         'use': 'beside a visible label, aria-hidden; never instead of a category, evidence or rating label (LDS ICON-01)',
-        'status': 'extension of the Restaurants pictogram test exception, approved by the owner 2026-11-03 (“อนุมัติราว 12 ตัว”); the 8-glyph subset of 2026-10-22 is unchanged',
+        'status': 'extension of the Restaurants pictogram test exception, approved by the owner 2026-11-03; the 8-glyph subset of 2026-10-22 is unchanged',
     }
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     print(f'wrote {OUT} ({len(data)} bytes, sha256 {manifest["sha256"]}) and {MANIFEST.name}')

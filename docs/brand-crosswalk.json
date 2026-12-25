@@ -318,7 +318,9 @@
    "legacy": "RBR-yum_saap",
    "name": "Yum Saap",
    "rows": 2,
-   "source": "https://page.line.me/yumsaap",
+   "source": "",
+   "sourceSite": "page.line.me",
+   "sourceWithheld": "line_id",
    "why": "no register brand of this name has outlets",
    "candidates": [],
    "profilesWithoutOutlets": []

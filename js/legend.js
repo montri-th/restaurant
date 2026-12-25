@@ -1,5 +1,5 @@
 /**
- * Ramp legend for the sequential scales (0.7.1, owner 2026-10-30 “color scale always go for 41 colors”): every class
+ * Ramp legend for the sequential scales (0.7.1, at the owner's request of 2026-10-30): every class
  * fill of a model — the 41 LUT values of LDS 0.9.7 when the data spans them — drawn as one bar, with the LDS anchors
  * (head · middle · tail) as labels under it. The bar is decorative; the labels and the accessible name carry the
  * meaning. Zero (measured_zero) and no-data stay outside the ramp and are drawn by the caller with their own cues.

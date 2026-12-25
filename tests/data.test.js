@@ -77,7 +77,7 @@ test('segments (0.8.0; food 0.9.2): chain size and the food taxonomy from the re
   // 0.9.2: the food taxonomy ships by owner decision (2026-11-03 16:59) ahead of the QA check; the other axes stay held.
   for (const f of ['format_id', 'occasion_ids', 'special_label_ids', 'price_band_inferred', 'food_subgroup_secondary_ids', 'food_group_secondary_ids']) assert.ok(m.held.fields.includes(f), f);
   for (const f of ['food_category_id', 'food_group_id', 'food_subgroup_primary_id']) assert.ok(!m.held.fields.includes(f), f);
-  assert.ok(/owner decision 2026-11-03 16:59/.test(m.released['food taxonomy']), 'the release says whose decision put it on the page');
+  assert.ok(/at the owner's request of 2026-11-03/.test(m.released['food taxonomy']), 'the release says whose decision put it on the page');
   assert.deepEqual([m.food.categories.length, m.food.groups.length, m.food.subgroups.length], [6, 19, 31]);
   assert.deepEqual(m.food.basis, {inference: 68887}, 'every classified row is an inference of the workbook');
   assert.equal(seg.rows.food.length, raw.cols.key.length);
@@ -194,7 +194,8 @@ test('boundaries: 581 subdistrict frames with production areas, 90 districts, 77
   for (const f of provincesGeo.features) { assert.ok(f.properties.areaSqm > 0 && f.properties.code && f.properties.name, `${f.id}`); assert.ok(Array.isArray(f.properties.label)); }
   const prec = readJSON('data/boundary-receipts.json');
   assert.equal(prec.provinceReceipts.length, 70);
-  for (const r of prec.provinceReceipts) { assert.match(r.sha256, /^[a-f0-9]{64}$/); assert.match(r.url, /\/restaurant\/info\/geom\/[0-9a-f-]+\/PROVINCE$/); }
+  const frameIds = new Set(provincesGeo.features.map(f => f.properties.id));
+  for (const r of prec.provinceReceipts) { assert.match(r.sha256, /^[a-f0-9]{64}$/); assert.ok(frameIds.has(r.id), `${r.id}: a receipt names its frame by the province code`); assert.equal(r.url, 'CityMETER production boundary record'); }
   const ids = areasGeo.features.map(f => f.properties.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const f of areasGeo.features) {
@@ -209,7 +210,8 @@ test('boundaries: 581 subdistrict frames with production areas, 90 districts, 77
   const receipts = readJSON('data/boundary-receipts.json');
   assert.equal(receipts.receipts.length, 581);
   assert.equal(areasGeo.metadata.receipts, 581);
-  for (const r of receipts.receipts) { assert.match(r.sha256, /^[a-f0-9]{64}$/); assert.match(r.url, /^https:\/\/landometer\.com\/api\/v2\/citymeter-v3\/restaurant\/info\/geom\//); }
+  assert.deepEqual(receipts.receipts.map(r => r.id).sort(), [...ids].sort(), 'one receipt per frame, by its official code');
+  for (const r of receipts.receipts) { assert.match(r.sha256, /^[a-f0-9]{64}$/); assert.equal(r.url, 'CityMETER production boundary record'); }
   // Same recipe as scripts/build-boundaries.py: sha256(json.dumps(sorted((id, sha256) …))) with Python's default separators.
   const pairs = receipts.receipts.map(r => [r.id, r.sha256]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1));
   const python = `[${pairs.map(([id, h]) => `["${id}", "${h}"]`).join(', ')}]`;

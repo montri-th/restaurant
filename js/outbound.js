@@ -1,12 +1,10 @@
 /**
- * Outbound searches with the context of the view (owner 2026-10-29 “google search AI mode, streetview, search ด้วย
- * context ที่ relevant กับเสียงในหัวของ user ในขณะนั้น”): each view offers the questions its users are likely holding
+ * Outbound searches with the context of the view (at the owner's request of 2026-10-29): each view offers the questions its users are likely holding
  * (Product Statement §2.1 triggers — expansion, leasing, analyst) pre-filled for Google, a Street View at the point,
  * and a Google Maps search. Pure URL builders; the targets are public URL schemes (Google Maps URLs, Google Search).
  * Nothing here is evidence: the panel labels the row “ค้นต่อ” and keeps every number of the product unchanged.
  *
- * 0.8.1 (owner 2026-11-03 07:20 “คลิกแล้วไม่ได้คำตอบทันทีต้องมาคลิก dialogue นี้ก่อน … Streetview ก็ให้หันกล้องไปให้เจอ
- * หน้าร้านทุกครั้ง”):
+ * 0.8.1 (at the owner's request of 2026-11-03):
  *  - The questions open Google Search, not AI Mode (`udm=50`). Google asks “Continue with this search?” before it
  *    runs an AI Mode question that arrives through a link — its own safety check, which a page must not try to get
  *    around. A search link opens at once with Google's AI Overview on top when Google has one, and Google's own

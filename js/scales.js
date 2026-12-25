@@ -3,8 +3,7 @@
  * from machine.analyticalScales of Landometer-Design-System-v0.9.7.md
  * (SHA-256 d3085cbc…96). DATAVIZ-02/03: the approved light 41-sample LUT is
  * consumed unchanged on both themes; class indices are round(i × 40 / (n − 1));
- * nothing is interpolated here. Since 0.7.1 (owner 2026-10-30 “color scale always
- * go for 41 colors”) every sequential encoding — choropleth, province frames,
+ * nothing is interpolated here. Since 0.7.1 (at the owner's request of 2026-10-30) every sequential encoding — choropleth, province frames,
  * ranking bars, matrix cells — uses all 41 LUT values (RAMP_CLASSES) as
  * equal-interval classes; legends draw the ramp with head · middle · tail labels.
  * The 3/5/7/9 class pickers remain for the price buckets and tests.
@@ -63,7 +62,7 @@ export function inkFor(fill) {
   return contrastRatio(fill, dark) >= contrastRatio(fill, light) ? dark : light;
 }
 
-/** The whole LUT as classes: 41 (owner 2026-10-30 “color scale always go for 41 colors”). */
+/** The whole LUT as classes: 41 (at the owner's request of 2026-10-30). */
 export const RAMP_CLASSES = 41;
 
 /** Exact class colours for n ∈ {3,5,7,9} (index round(i × 40 / (n − 1))) or the full LUT (n = 41). */
@@ -90,7 +89,10 @@ export function countThresholds(max, n = RAMP_CLASSES) {
 
 const NUM = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 
-/** Count classes for measured totals (zero is measured_zero, never a ramp class). */
+/**
+ * Count classes for measured totals (zero is measured_zero, never a ramp class). Whole numbers: every class is closed at
+ * both ends, so a count equal to the upper end of its class takes the colour of that class.
+ */
 export function buildCountClasses(values, n = RAMP_CLASSES, {unit = 'ร้าน'} = {}) {
   const measured = (Array.isArray(values) ? values : []).filter(v => Number.isFinite(v) && v > 0);
   const max = measured.length ? Math.max(...measured) : 0;
@@ -98,7 +100,7 @@ export function buildCountClasses(values, n = RAMP_CLASSES, {unit = 'ร้า�
   const colors = classColors(n, COUNT_SCALE);
   const picks = intervals.map((_, i) => (intervals.length === 1 ? n - 1 : Math.round((i * (n - 1)) / (intervals.length - 1))));
   const classes = intervals.map((interval, i) => ({
-    index: picks[i], lower: interval.lower, upper: interval.upper, fill: colors[picks[i]], ink: inkFor(colors[picks[i]]),
+    index: picks[i], lower: interval.lower, upper: interval.upper, closed: true, fill: colors[picks[i]], ink: inkFor(colors[picks[i]]),
     label: interval.lower === interval.upper ? NUM.format(interval.lower) : `${NUM.format(interval.lower)}–${NUM.format(interval.upper)}`,
   }));
   return {scaleId: COUNT_SCALE.scaleId, unit, method: 'equal-interval', classCount: classes.length, max, classes,
@@ -155,6 +157,7 @@ export function rampAnchors(model) {
  * Resolve one value to its EVID-05 state and treatment.
  *  measured: finite nonzero → class fill · measured_zero: 0 → lowest fill + zero outline
  *  no_data: null fill (caller draws the hatch) · out_of_scope: nothing drawn
+ * A class with `closed` holds its upper end (every count class, the top density class); the others stop short of it.
  */
 export function classify(value, model, state = 'measured') {
   const scale = model?.scaleId === 'density.area' ? DENSITY_SCALE : COUNT_SCALE;
@@ -168,8 +171,7 @@ export function classify(value, model, state = 'measured') {
 
 /**
  * k ordered classes on the 41-value LUT: index round(i × 40 / (k − 1)) — exact samples, head and tail always
- * present, the same picks the ramps make when a range has few classes (owner 2026-10-30 “color scale always go for
- * 41 colors”). Used for the source's fixed class sets whose size is not one of LDS's 3/5/7/9 (six price tiers).
+ * present, the same picks the ramps make when a range has few classes (at the owner's request of 2026-10-30). Used for the source's fixed class sets whose size is not one of LDS's 3/5/7/9 (six price tiers).
  */
 export function lutPicks(k, scale = COUNT_SCALE) {
   if (!Number.isInteger(k) || k < 1 || k > RAMP_CLASSES) throw new RangeError('Class count must be 1–41');

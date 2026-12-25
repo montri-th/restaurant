@@ -1,13 +1,13 @@
 /**
  * Restaurant display points × building footprints — a display-time spatial join
- * (owner decision 2026-10-23: "spatial join กับ 3d building mass").
+ * (owner decision 2026-10-23).
  *
  * Buildings are the ones the map draws: the focus-tier OpenStreetMap footprints
  * (js/massing.js keeps each original footprint, before rounding/offset) and the
  * official host buildings of the venue candidates (js/buildings.js). A row joins a
  * building when its DISPLAY point (public API, MVT z10 grid ≈ 9.55 m) lies inside
  * the footprint; inside several → one that stands on the ground first (a tower body, not the crown stacked on it —
- * owner 2026-11-03 10:58 “ไปอยู่แค่ยอดตึก”), then the smallest (an OSM part inside an outline).
+ * at the owner's request of 2026-11-03), then the smallest (an OSM part inside an outline).
  *
  * What it is: "จุดของร้านตกในอาคาร" — the point the API shows falls inside the
  * outline. What it is not: a verified located-inside relationship, an address, a

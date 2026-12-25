@@ -1,5 +1,5 @@
 /**
- * First-Aha lenses and the place character line (0.9.0, owner 2026-11-03 “สลับดูได้ 3 มุม”, “ไม่แสดง caveats”).
+ * First-Aha lenses and the place character line (0.9.0, at the owner's request of 2026-11-03).
  * Fixtures come from a run on the shipped data (register of 2026-11-03) and match the live page read on 3 Nov 2026
  * (80,629 framed rows, 7,605 of them 200+ chains); refresh them from a run when either sheet changes, never by hand.
  */

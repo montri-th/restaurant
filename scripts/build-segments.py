@@ -14,7 +14,7 @@ sub-segment with at least 48 correct. So this build ships only what does not wai
   * a cross-check of the price tiers the page computes from the source bounds (P1–P6, `rules.price`) against
     `price_band_observed` — the page needs no column for them.
 
-  * the food taxonomy (0.9.2, owner decision 2026-11-03 16:59 “เปิดให้ทุกคนเห็นตอนนี้”, overriding `rules.QA`): category
+  * the food taxonomy (0.9.2, at the owner's request of 2026-11-03, overriding `rules.QA`): category
     (6) · group (19) · primary sub-group (31) per row, every one an unreviewed inference of the workbook
     (`food_basis = inference`) — the page labels it อนุมาน. Each row's category and sub-group must agree with the
     codebook's parents; a row without a group stays unclassified ('.'), never a guess.
@@ -24,7 +24,10 @@ Secondary food ids, format, occasion, special labels and the inferred price stay
     python3 -I scripts/build-segments.py --chain-dump <sheet2-dump> --restaurants data/restaurants.json \
         --chains data/chains.json --workbook-sha256 <sha of the xlsx> --read-on 2026-11-03 --out data/segments.json
 """
-import argparse, collections, hashlib, json, re, sys
+import argparse, collections, hashlib, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from publication_filter import clean  # noqa: E402  (contact data and service addresses never reach a published file)
 
 SIZE = ['S1', 'S2', 'S3', 'S4', 'S5']
 # One character per row for a food group / sub-group: its index in the codebook order ('.' = not classified).
@@ -213,7 +216,7 @@ def main():
         'priceRule': rule('rules.price'),
         'released': {'chain_size_band': 'counts of rows (no judgement); shipped with its basis',
                      'price tiers': 'computed by the page from the source bounds (p0/p1, rules.price); equal to price_band_observed',
-                     'food taxonomy': 'food_category_id · food_group_id · food_subgroup_primary_id — shown by owner decision 2026-11-03 16:59 (“เปิดให้ทุกคนเห็นตอนนี้”), overriding rules.QA before the 1,550-sample check; every row unreviewed, labelled อนุมาน on the page'},
+                     'food taxonomy': 'food_category_id · food_group_id · food_subgroup_primary_id — shown at the owner\'s request of 2026-11-03, overriding rules.QA before the 1,550-sample check; every row unreviewed, labelled อนุมาน on the page'},
         'held': {'fields': HELD, 'why': 'review_status = unreviewed for every row; rules.QA: sample 50 per sub-segment, at least 48 correct, before the web'},
         'sizeCodes': [{'code': c, 'label': size_labels[c]} for c in SIZE],
         'priceCodes': [{'code': c, 'label': price_labels[c]} for c in price_labels],
@@ -242,7 +245,7 @@ def main():
     out = {'meta': meta, 'rows': {'size': ''.join(row_size), 'basis': ''.join(row_basis), 'food': ''.join(row_food), 'sub': ''.join(row_sub)},
            'outlets': {'size': ''.join(out_size), 'basis': ''.join(out_basis), 'food': ''.join(out_food), 'sub': ''.join(out_sub)}}
     with open(a.out, 'w', encoding='utf-8') as fh:
-        json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))
+        json.dump(clean(out, 'data/segments.json'), fh, ensure_ascii=False, separators=(',', ':'))
     print(json.dumps({k: meta[k] for k in ('rows', 'outlets', 'priceCheck')}, ensure_ascii=False)[:1500])
     print(json.dumps({k: v for k, v in meta['food'].items() if k in ('basis', 'rows', 'outlets')}, ensure_ascii=False))
 

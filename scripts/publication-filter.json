@@ -1,0 +1,12 @@
+{
+  "about": "What scripts/publication_filter.py reads in this repository, and what it leaves out besides contact data and service addresses.",
+  "files": ["data/*.json", "data/*.geojson", "docs/*.json"],
+  "tables": [{"file": "data/chains.json", "path": "urls"}],
+  "drop": [
+    {"file": "data/chains.json", "path": "brands[].gaps", "why": "working notes of the research, with telephone numbers run into the words; no page reads them"},
+    {"file": "data/*.geojson", "path": "features[].properties.uuid", "why": "an area's id inside CityMETER; the page and its links use the official code"},
+    {"file": "data/restaurants.json", "path": "venues[].uuid", "why": "a second id of the venue inside CityMETER; data/land.json names the sheet venue by its own id (hosts[].venues)"},
+    {"file": "data/land.json", "path": "hosts[].uuid", "why": "the same second id; hosts[].venues carries the link"}
+  ],
+  "except": [{"file": "scripts/register-nightly.py", "rule": "contact", "why": "the no-reply address the round signs its commit with"}]
+}

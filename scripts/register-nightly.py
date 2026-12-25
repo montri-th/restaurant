@@ -2,7 +2,8 @@
 """One register round after the sheet was read: build, test, report, hand it over as a draft pull request (2026-11-09).
 
 The nightly round is a Claude scheduled task on the owner's Mac (“Restaurants register nightly sync”, 22:28
-Asia/Bangkok, and its “Run now”). It needs no key, secret or repository setting: it compares the sheet's modified time
+Asia/Bangkok, and its “Run now”). It needs no key, secret or repository setting, only the address of the CityMETER
+service in its environment (CITYMETER_SERVICE, scripts/fetch-provinces.py) on a night the sheet changed: it compares the sheet's modified time
 (the owner's Google Drive connector, read only) with data/release.json, and on a night the sheet changed downloads its
 xlsx export with the owner's Chrome into ~/Downloads/CityMETER-register-reads/ (never committed). Then, in a checkout of
 the branch to build on — the open pull request whose branch starts with “register”, else main — it runs:

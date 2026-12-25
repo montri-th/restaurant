@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Build the demo's administrative frames from CityMETER production boundaries.
 
-Inputs (not committed — public, read-only responses saved by the fetch step):
-  --api   directory with base-lv0.json and base-{province uuid}.json
-          (GET https://landometer.com/api/v2/citymeter-v3/base/info/lv0 and /lv1/{id})
-  --geom  directory with SUBDISTRICT-{uuid}.json responses of
-          GET https://landometer.com/api/v2/citymeter-v3/restaurant/info/geom/{uuid}/SUBDISTRICT
-          plus their .meta.json receipts (url, status, bytes, sha256, retrieved_at)
+Inputs (not committed — read-only responses of the CityMETER service saved by the fetch step; its address and the ids it
+gives an area stay in those files, a published file names an area by its official code):
+  --api   directory with base-lv0.json (the provinces) and base-{province id}.json (districts and subdistricts of one)
+  --geom  directory with SUBDISTRICT-{id}.json, the outline of each subdistrict, plus their .meta.json receipts
+          (status, bytes, sha256, retrieved_at)
   --mapshaper  command for mapshaper 0.6.x (default: "npx mapshaper")
 
 Outputs (written under --out):
@@ -21,6 +20,8 @@ topology-preserving (shared borders stay shared); districts and provinces are di
 from the simplified subdistricts so every level nests exactly.
 """
 import argparse, datetime, hashlib, json, os, shlex, subprocess, sys, tempfile
+
+RECORD = 'CityMETER production boundary record'   # what a published file says for an answer of the service
 
 def load(path):
     with open(path, encoding='utf-8') as f:
@@ -47,10 +48,10 @@ def main():
     districts_meta, provinces_meta = {}, {}
     for p in provinces:
         base = value(load(os.path.join(a.api, f"base-{p['id']}.json")))
-        provinces_meta[p['abbrEn']] = {'id': p['abbrEn'], 'code': p['code'], 'uuid': p['id'], 'name': p['nameTh'], 'nameEn': p['nameEn'], 'areaSqm': p['areaSqm']}
+        provinces_meta[p['abbrEn']] = {'id': p['abbrEn'], 'code': p['code'], 'name': p['nameTh'], 'nameEn': p['nameEn'], 'areaSqm': p['areaSqm']}
         dist = {d['code']: d for d in base['districtInfos']}
         for d in base['districtInfos']:
-            districts_meta[d['code']] = {'id': d['code'], 'uuid': d['id'], 'name': d['nameTh'], 'nameEn': d.get('nameEn'), 'province': p['abbrEn'], 'areaSqm': d['areaSqm']}
+            districts_meta[d['code']] = {'id': d['code'], 'name': d['nameTh'], 'nameEn': d.get('nameEn'), 'province': p['abbrEn'], 'areaSqm': d['areaSqm']}
         for s in base['subdistrictInfos']:
             gpath = os.path.join(a.geom, f"SUBDISTRICT-{s['id']}.json")
             mpath = gpath[:-5] + '.meta.json'
@@ -61,10 +62,10 @@ def main():
             geom = value(json.loads(raw))
             if not geom or geom.get('type') not in ('Polygon', 'MultiPolygon'):
                 sys.exit(f'missing geometry for subdistrict {s["code"]}')
-            receipts.append({'id': s['id'], 'url': meta['url'], 'sha256': meta['sha256'], 'bytes': meta['bytes'], 'retrievedAt': meta['retrieved_at']})
+            receipts.append({'id': s['code'], 'url': RECORD, 'sha256': meta['sha256'], 'bytes': meta['bytes'], 'retrievedAt': meta['retrieved_at']})
             d = dist.get(s['code'][:4], {})
             features.append({'type': 'Feature', 'geometry': geom, 'properties': {
-                'id': s['code'], 'uuid': s['id'], 'name': s['nameTh'], 'nameEn': s.get('nameEn') or '',
+                'id': s['code'], 'name': s['nameTh'], 'nameEn': s.get('nameEn') or '',
                 'district': s['code'][:4], 'districtName': d.get('nameTh', ''), 'province': p['abbrEn'],
                 'provinceDopa': p['code'], 'areaSqm': s['areaSqm']}})
     tmp = tempfile.mkdtemp(prefix='boundaries-')
@@ -93,8 +94,8 @@ def main():
     now = datetime.date.today().isoformat()
     prov = {
         'source': 'CityMETER production boundaries (public read-only API)',
-        'geometryEndpoint': 'https://landometer.com/api/v2/citymeter-v3/restaurant/info/geom/{uuid}/SUBDISTRICT',
-        'attributeEndpoint': 'https://landometer.com/api/v2/citymeter-v3/base/info/lv1/{province uuid}',
+        'geometryEndpoint': RECORD,
+        'attributeEndpoint': RECORD,
         'retrievedOn': min(r['retrievedAt'] for r in receipts)[:10],
         'builtOn': now,
         'simplification': f'mapshaper -simplify interval={a.interval} keep-shapes -clean (display only, topology preserved); districts dissolved from the simplified subdistricts; provinces dissolved then simplified at interval={a.province_interval} for the country view',

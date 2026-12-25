@@ -70,6 +70,19 @@ test('count classes: closed integer intervals over [1, max]; zero is measured_ze
   assert.equal(tiny.classes.length, 2);
 });
 
+test('a count takes the colour of its own class at both ends, a larger count never an earlier colour, and the legend says the same', () => {
+  // Until 0.13.22 a count equal to the upper end of its class fell through to the last class, the darkest colour.
+  for (const max of [1, 2, 3, 7, 12, 41, 42, 58, 83, 106, 284, 1200, 44086]) {
+    const m = buildCountClasses([1, max]);
+    for (const c of m.classes) for (const end of [c.lower, c.upper]) assert.deepEqual([classify(end, m).fill, classify(end, m).classIndex], [c.fill, c.index], `${end} of ${max}`);
+    let last = -1;
+    for (let v = 1; v <= max; v += max > 5000 ? 37 : 1) { const i = classify(v, m).classIndex; assert.ok(i >= last, `${v} of ${max}`); last = i; }
+    assert.equal(classify(max, m).fill, COUNT_SCALE.lut[40], 'the highest count keeps the darkest colour');
+    // Head, middle and tail of the legend carry the colour the map gives those counts.
+    for (const a of rampAnchors(m)) assert.equal(classify(Number(a.label.replaceAll(',', '')), m).fill, a.fill, `legend ${a.label} of ${max}`);
+  }
+});
+
 test('price tiers take six exact samples of the 41-value price LUT in order; unspecified has no colour', () => {
   const c = priceColors();
   assert.deepEqual(PRICED, ['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);

@@ -10,7 +10,7 @@ inputs as a manual round:
   3. compare   scripts/register-source.py --check against data/release.json: the same nine tabs → stop, nothing changed
   4. guard     16_MASTER_OBSERVATIONS (the snapshot rows moved to the register) changed → stop: that part needs a full
                build with internal inputs (scripts/build-data.py), never a partial one
-  5. build     scripts/fetch-provinces.py (stops if a production outline changed) → scripts/build-chains.py →
+  5. build     scripts/fetch-provinces.py (stops if a production outline changed; needs CITYMETER_SERVICE) → scripts/build-chains.py →
                scripts/brand-crosswalk.py --apply → scripts/build-segments.py → scripts/register-source.py
   6. logos     register brands whose logo_sha256 is a file already shipped are linked in data/brand-logos.json; a new
                file needs the register's logo folder (a manual round, --logo-files) and is listed, not guessed

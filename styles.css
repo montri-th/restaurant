@@ -144,7 +144,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .aha.is-focused { background: var(--state-info-surface); }
 .aha.is-focused .eyebrow { color: var(--state-info-content); }
 .aha-map-cue { margin-top: 10px; }
-/* Lenses of the first Aha (0.9.0, owner 2026-11-03 “สลับดูได้ 3 มุม”): a segmented row above the card; the pressed
+/* Lenses of the first Aha (0.9.0, at the owner's request of 2026-11-03): a segmented row above the card; the pressed
    lens reads by its surface and border, never a left rail or bracket. */
 .lens-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .lens-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 3px 11px 3px 8px; font-size: 12.5px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-secondary); white-space: nowrap; }
@@ -187,7 +187,7 @@ html[lang="en"] .detail-head:not(.brand-head) > .metrics.compact:has(> .metric:n
   font-style: normal; font-weight: 300; font-display: block;
   unicode-range: U+EAD5, U+EA12, U+E54C, U+E55B, U+E7F1, U+F09A, U+EA49, U+E72C;
 }
-/* The 12-glyph extension (owner 2026-11-03 “อนุมัติราว 12 ตัว”): food groups, price, building, place, filter —
+/* The 12-glyph extension (at the owner's request of 2026-11-03): food groups, price, building, place, filter —
    same family and axes, its own file so the 2026-10-22 subset stays byte-identical (scripts/build-pictogram-food.py). */
 @font-face {
   font-family: "LDS Material Symbols Rounded Pictogram";
@@ -270,6 +270,9 @@ html[lang="en"] .detail-head:not(.brand-head) > .metrics.compact:has(> .metric:n
 .facts dd { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
 .links { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; margin-top: 4px; }
 .source-link { font-size: 12px; }
+.source-site { overflow-wrap: anywhere; }
+.source-withheld { display: block; }
+.source-withheld + br { display: none; }
 
 .status-pill { display: inline-flex; align-items: center; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border-hairline); background: var(--surface-alt); }
 .status-pill.tone-closed { background: var(--state-danger-surface); color: var(--state-danger-content); border-style: dashed; border-color: currentColor; }

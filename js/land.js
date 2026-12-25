@@ -2,15 +2,14 @@
  * Land hosts and their buildings (data/land.json + data/land-buildings.geojson, scripts/build-land.py).
  *
  * The registry's Land datasets — shopping centres & retail venues, hotels, office buildings — are hosts: places
- * that can hold restaurants. Since 2026-10-28 (owner: “ใช้ OSM อย่างเดียว”) a host's building is the OpenStreetMap
+ * that can hold restaurants. Since 2026-10-28 (at the owner's request) a host's building is the OpenStreetMap
  * building polygon the map itself draws (OpenFreeMap z14 tiles): the polygon that holds the host's point, else the
  * nearest one within 10 m. Where the registry's reviewed OpenStreetMap geometry has building parts (LOD > 1) they
  * are drawn inside that outline instead of one block. No CityMETER V4 footprint is used, so a Land building never
  * collides with the city massing: the massing hides its own copy of the polygon (js/massing.js#ringsOverlap).
  *
  * The join tests every restaurant display point (≈ 9.55 m grid) and every chain-register outlet point against the
- * outlines: in = inside the outline or within 10 m of it (the coordinate's own uncertainty — owner 2026-10-28
- * “จุดร้านอาหารที่ตกริมๆ ให้รวบเข้าตึกนั้น”; such points are drawn inside the outline), near = 10–100 m (report
+ * outlines: in = inside the outline or within 10 m of it (the coordinate's own uncertainty — at the owner's request of 2026-10-28; such points are drawn inside the outline), near = 10–100 m (report
  * only). A point in a building is a display fact about the point, never a tenancy, floor or located-in claim, and no
  * count of the snapshot or the register changes because of it.
  */

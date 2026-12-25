@@ -18,7 +18,7 @@ export function buildAreaIndex(areas, districts, provinces) {
   const byId = new Map(), byDistrict = new Map(), districtById = new Map(), provinceById = new Map();
   for (const f of areas?.features || []) {
     const p = f.properties || {}, id = String(f.id ?? p.id);
-    const area = {id, uuid: p.uuid, name: p.name, nameEn: p.nameEn || '', district: p.district, districtName: p.districtName,
+    const area = {id, name: p.name, nameEn: p.nameEn || '', district: p.district, districtName: p.districtName,
       province: p.province, km2: km2(p.areaSqm), label: Array.isArray(p.label) ? p.label : null, feature: f};
     byId.set(id, area);
     if (!byDistrict.has(p.district)) byDistrict.set(p.district, []);
@@ -26,11 +26,11 @@ export function buildAreaIndex(areas, districts, provinces) {
   }
   for (const f of districts?.features || []) {
     const p = f.properties || {}, id = String(f.id ?? p.id);
-    districtById.set(id, {id, uuid: p.uuid, name: p.name, nameEn: p.nameEn || '', province: p.province, km2: km2(p.areaSqm), label: p.label || null, feature: f, areas: byDistrict.get(id) || []});
+    districtById.set(id, {id, name: p.name, nameEn: p.nameEn || '', province: p.province, km2: km2(p.areaSqm), label: p.label || null, feature: f, areas: byDistrict.get(id) || []});
   }
   for (const f of provinces?.features || []) {
     const p = f.properties || {}, id = String(f.id ?? p.id);
-    provinceById.set(id, {id, code: id, dopa: p.code, uuid: p.uuid, name: p.name, nameEn: p.nameEn, km2: km2(p.areaSqm), label: p.label || null, feature: f});
+    provinceById.set(id, {id, code: id, dopa: p.code, name: p.name, nameEn: p.nameEn, km2: km2(p.areaSqm), label: p.label || null, feature: f});
   }
   return {byId, districtById, provinceById, areas: [...byId.values()], districts: [...districtById.values()], provinces: [...provinceById.values()]};
 }

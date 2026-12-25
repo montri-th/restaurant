@@ -39,7 +39,7 @@ export function registerFilter({brand = null, company = null, ids = null} = {}) 
 const SIZE = Object.freeze({
   selection: ['interpolate', ['linear'], ['zoom'], 4, 0.32, 9, 0.48, 13, 0.7, 16, 0.92, 18, 1.15],
   // Quiet (every outlet, snapshot views): a small mark at city zoom that grows into a pin as the streets appear —
-  // thousands of outlets never flood a phone screen (owner 2026-10-28 “ให้แสดงผลให้คลีน ๆ”).
+  // thousands of outlets never flood a phone screen (at the owner's request of 2026-10-28).
   quiet: ['interpolate', ['linear'], ['zoom'], 11, 0.2, 13, 0.3, 14.5, 0.46, 16, 0.6, 18, 0.8],
 });
 /** Quiet marks fade in with zoom; a selection is always fully opaque. */

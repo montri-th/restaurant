@@ -1,6 +1,6 @@
 /**
  * Pictograms (0.9.0): the 8-glyph subset of 2026-10-22 stays byte-identical; the 12-glyph extension approved by the
- * owner 2026-11-03 (“อนุมัติราว 12 ตัว”) is the exact file its manifest and the contract name, CSS loads exactly its
+ * owner 2026-11-03 is the exact file its manifest and the contract name, CSS loads exactly its
  * glyphs, and every pictogram sits beside a label (aria-hidden), never instead of one (LDS ICON-01).
  */
 import test from 'node:test';

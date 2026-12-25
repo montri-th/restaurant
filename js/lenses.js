@@ -1,5 +1,5 @@
 /**
- * First-Aha lenses (owner 2026-11-03 “สลับดูได้ 3 มุม”): the overview opens on national chains and switches, one tap
+ * First-Aha lenses (at the owner's request of 2026-11-03): the overview opens on national chains and switches, one tap
  * each, to restaurants that start at 1,000 baht and to plain density. Pure: no DOM.
  *
  * A lens is a filter preset, so the map's density, the ranking, the chain list and the Aha all read the same rows. It is

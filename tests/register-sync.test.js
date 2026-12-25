@@ -26,7 +26,7 @@ test('Yoguruto: the brand register\'s branches are pins only from the register c
   if (!o) { ctx.skip(`${TDP_EAST_2F} is not in the register read of ${release().register.readAt}`); return; }
   const rows = filterRows(data.rows, {brand: YOGURUTO});
   if (rows.length === 1) { ctx.skip('the register still lists one Yoguruto branch: the single-branch case below applies'); return; }
-  // The owner's “ปัก Yoguruto ให้ครบ” (2026-11-10): the brand's own branch list (a Lark Base view, status Open) joined
+  // At the owner's request (2026-11-10): the brand's own branch list (a Lark Base view, status Open) joined
   // 02_STORES as its own rows (record_origin yoguruto_brand_register_lark_2026_11_10). The EAST 2F row the venue's
   // directory gave stays as it was and is not repeated by the brand's “True Digital Park (East)”.
   const chains = readJSON('data/chains.json');

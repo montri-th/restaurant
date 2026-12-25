@@ -1,6 +1,5 @@
 /**
- * One chain index across both sheets (0.7.0, owner 2026-10-29 “เลิกแยกร้านทะเบียนร้านเครือ … search / filter /
- * คำนวณ / aggregate รวมกันทั้งสองตาราง”).
+ * One chain index across both sheets (0.7.0, at the owner's request of 2026-10-29).
  *
  * A chain is keyed the way js/model.js#brandKey keys a row: the register brand id when the sheet-1 name candidate
  * links to one (01_BRANDS.national_brand_ids), else the candidate's own id; a register brand without a candidate

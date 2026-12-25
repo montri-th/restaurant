@@ -1,5 +1,5 @@
 /**
- * The food taxonomy on the page (0.9.2, owner 2026-11-03 16:59 “เปิดให้ทุกคนเห็นตอนนี้”): the register's 6 categories ·
+ * The food taxonomy on the page (0.9.2, at the owner's request of 2026-11-03): the register's 6 categories ·
  * 19 groups · 31 sub-groups as a filter, overview chips, area/district/venue/building bars and a store/outlet fact —
  * every value an unreviewed inference of the workbook, so every place that shows one says อนุมาน.
  * Fixtures come from a run on the shipped data (register of 2026-11-03, classification read 2026-11-03); refresh them
