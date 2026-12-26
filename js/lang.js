@@ -97,6 +97,7 @@ export function registerExtraNames({register, land}) {
   for (const c of register?.companies || []) book.keep(c.name);
   for (const b of register?.brands || []) book.keep(b.name);
   for (const h of land?.hosts || []) book.add(h.name, h.nameEn);
+  for (const h of register?.hosts || []) book.add(h.th, h.en);
   book.done();
 }
 

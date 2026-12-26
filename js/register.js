@@ -11,8 +11,11 @@
  *
  * Derived fields say how they were derived: province from the province polygon that
  * holds the outlet point (or the register's province text), แขวง/ตำบล from the
- * subdistrict polygon (seven covered provinces only). Outlets without a selected
- * coordinate keep none — never a host or map centroid.
+ * subdistrict polygon (seven covered provinces only). An outlet the register gives no
+ * point of its own (or one that contradicts its own name) stands at the point of the
+ * centre its source names (`hostPoint`, `host`, docs/host-points.json): the page draws it
+ * with a sign of its own and says whose point it is. Every other outlet without a selected
+ * coordinate keeps none.
  */
 export const EVIDENCE = Object.freeze(['primary', 'secondary', 'cart']);
 export const EVIDENCE_TH = Object.freeze({primary: 'แหล่งของแบรนด์ บริษัท หรือสถานที่', secondary: 'แหล่งรอง รอยืนยันจากแบรนด์', cart: 'จุดขายรถเข็น'});
@@ -22,7 +25,7 @@ export const STATUS = Object.freeze(['listed', 'pending', 'temporary', 'closed']
 export const STATUS_TH = Object.freeze({listed: 'แหล่งข้อมูลระบุสาขา', pending: 'รอยืนยันจากแบรนด์',
   temporary: 'แหล่งข้อมูลระบุปิดชั่วคราว', closed: 'แหล่งข้อมูลระบุปิดหรือไม่ใช้งาน'});
 export const GEO = Object.freeze(['brand', 'other', 'host']);
-export const GEO_TH = Object.freeze({brand: 'จุดจากเว็บหรือแอปของแบรนด์/บริษัท', other: 'จุดจากแหล่งข้อมูลอื่น', host: 'จุดอ้างอิงของสถานที่'});
+export const GEO_TH = Object.freeze({brand: 'จุดจากเว็บหรือแอปของแบรนด์/บริษัท', other: 'จุดจากแหล่งข้อมูลอื่น', host: 'จุดของศูนย์ ไม่ใช่จุดของร้าน'});
 
 const lower = v => String(v || '').toLocaleLowerCase('th-TH');
 
@@ -37,6 +40,7 @@ export function decodeRegister(json, index = null) {
   const companies = (json.companies || []).map((x, i) => ({...x, index: i, kind: 'company'}));
   const brands = (json.brands || []).map((b, i) => ({...b, index: i, kind: 'register-brand', companyRecord: companies[b.company] || null}));
   const urls = json.urls || [];
+  const hosts = (json.hosts || []).map(([id, th, en]) => Object.freeze({id, th, en: en || th}));
   const outlets = [];
   for (let i = 0; i < n; i++) {
     const area = c.area[i] >= 0 ? json.areas[c.area[i]] : '';
@@ -49,7 +53,7 @@ export function decodeRegister(json, index = null) {
       longitude: c.lon[i], latitude: c.lat[i], hasPoint: Number.isFinite(c.lat[i]) && Number.isFinite(c.lon[i]),
       province: p?.code || '', provinceTh: p?.th || '', provinceBy: c.provBy[i] === 1 ? 'point' : c.provBy[i] === 2 ? 'text' : '',
       area, district: a?.district || '', coveredProvince: a?.province || '',
-      evidence: EVIDENCE[c.ev[i]] || 'primary', status: STATUS[c.st[i]] || 'listed', geo: GEO[c.geo[i]] || '',
+      evidence: EVIDENCE[c.ev[i]] || 'primary', status: STATUS[c.st[i]] || 'listed', geo: GEO[c.geo[i]] || '', hostPoint: GEO[c.geo[i]] === 'host', host: hosts[c.host?.[i]] || null,
       floor: c.floor[i] || '', zone: c.zone?.[i] || '', unit: c.unit[i] || '', address: c.addr[i] || '', source: typeof from === 'string' ? from : '', sourceSite: from.site || '', checked: c.checked[i] || '',
     };
     o.haystack = lower([o.name, brand?.name, o.company?.name, o.address].filter(Boolean).join(' '));
@@ -69,12 +73,15 @@ export function decodeRegister(json, index = null) {
   for (const b of brands) { b.sharedName = names.get(lower(b.name)) > 1; b.evidenceTag = evidenceTag(b.evidenceMix); }
   const byId = new Map(outlets.map(o => [o.id, o]));
   const group = key => { const m = new Map(); for (const o of outlets) { const k = key(o); if (k === '' || k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(o); } return m; };
-  return {meta: json.meta || {}, provinces, companies, brands, outlets, byId,
+  return {meta: json.meta || {}, provinces, companies, brands, outlets, byId, hosts,
     chainCount: brands.filter(b => !b.registry && (b.outlets || 0) > 0).length, registries: brands.filter(b => b.registry && (b.outlets || 0) > 0),
     brandById: new Map(brands.map(b => [b.id, b])), companyById: new Map(companies.map(x => [x.id, x])),
     byBrand: group(o => o.brand?.id), byCompany: group(o => o.company?.id), byArea: group(o => o.area), byDistrict: group(o => o.district),
-    byProvince: group(o => o.province)};
+    byProvince: group(o => o.province), byHostPoint: group(o => (o.hostPoint ? hostKey(o) : ''))};
 }
+
+/** Outlets at the point of the same centre share this key: the centre, or the point itself when the place has no centre here. */
+export const hostKey = o => o.host?.id || `${o.longitude},${o.latitude}`;
 
 /** A source registry of points of sale across several banners (format marked by the register) — a record, not one chain. */
 export const isRegistry = b => /registry|not_consumer_brand/.test(String(b?.format || ''));
