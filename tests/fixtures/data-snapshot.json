@@ -5,7 +5,7 @@
   "sourceSha256": "1272c4504c614864843769cd265b333351f38f04e2650cd31281f62d7030eea3",
   "files": {
    "data/restaurants.json": "e8ec0c316ac5503af7beb30f44b3aa630b55815afd9fcdfcbfbdc6307c05ca20",
-   "data/chains.json": "d70da17c91e775ed0e82f2eb122261062496a18062e1b4aea944d46b625ff998",
+   "data/chains.json": "163b283f2b05ad334ba1050ea434c1b4fba71b8451561f1c02c5045f3f5db7e0",
    "data/segments.json": "364d066217d47bfd58321baf6ba93ae1f410347f200a8e7866f11da61ac7dd70",
    "data/land.json": "a693f521e7611c5bcbd585ca3bf59bdd15aaefa8893d361a617aed712764ae92",
    "data/land-buildings.geojson": "077df2c2775d1b4db7f2bda5c896645a412e73e0af025088a22846275fa382e5"

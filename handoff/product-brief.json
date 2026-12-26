@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-brief",
   "productId": "citymeter-restaurants",
-  "productVersion": "0.13.30",
+  "productVersion": "0.13.31",
   "updatedOn": "2026-11-10",
   "datasetCheckedOn": "2026-10-22 (restaurants) · register 2026-10-25/31, read back 2026-10-30, workbook read 2026-11-03 · classification 2026-11-02 (unreviewed; chain size, price tiers and — by owner decision 2026-11-03 16:59 — the food taxonomy labelled อนุมาน) · Land join 2026-11-03",
   "language": "th",
@@ -845,7 +845,7 @@
     "core": "data/restaurants.json (columnar; meta, priceBuckets, groups, types, typeGroup, areas, brands, venues, cols, brand, venue, venueEntity, venueMatch)",
     "areas": "data/areas.geojson (581), data/districts.geojson (90), data/provinces.geojson (77: 7 dissolved + 70 production outlines), data/boundary-receipts.json (581 subdistrict + 70 PROVINCE receipts)",
     "hostBuildings": "data/venue-buildings.geojson (26 venues, 61 features; MBK Center parts by CityMETER uuid)",
-    "logos": "data/brand-logos.json (631: 155 from the portable manifest + 408 from the register folder, 0.7.1, + 68 of the register read of 2026-12-26), data/venue-logos.json (157)",
+    "logos": "data/brand-logos.json (692: 155 from the portable manifest + 408 from the register folder, 0.7.1, + 68 of the register read of 2026-12-26 + 61 of the same day, 0.13.31), data/venue-logos.json (157)",
     "snapshot": {
       "rows": 70214,
       "provinces": 7,
@@ -909,11 +909,11 @@
         "host": 0
       },
       "logos": {
-        "brandsLinked": 609,
-        "profilesWithFile": 553,
-        "assetsShipped": 631,
+        "brandsLinked": 675,
+        "profilesWithFile": 619,
+        "assetsShipped": 692,
         "folderFiles": 577,
-        "filesAdded": 68
+        "filesAdded": 129
       },
       "checked": "2026-10-25/2026-12-14 · readBackOn 2026-10-30",
       "receipt": "data/chains.json meta of the 2026-12-26 build; compared with the read of 2026-11-10: +127 outlets (8 new brands, 101 outlets; Baron’s Bar +25; one brand +1), 19 Maguro outlets gained a point, none gone; 68 brand logos added",
@@ -1318,7 +1318,7 @@
     "site": "GitHub Pages from main /root",
     "handoff": "dist/CityMETER-Restaurants-Developer-Handoff.zip (START_HERE.md, RELEASE_RECEIPT.json, evidence/, source/)",
     "liveCheck": "npm run verify:live",
-    "cacheTag": "?v=20261225-r9 on every entry file and, through the import map in index.html, on every ES module; bump it with package.json version (tests/release.test.js)",
+    "cacheTag": "?v=20261225-r10 on every entry file and, through the import map in index.html, on every ES module; bump it with package.json version (tests/release.test.js)",
     "extras": "data/chains.json loads with the snapshot before the first paint since 0.6.0 (one population), and data/segments.json (199,896 bytes, 0.8.0) with them — missing or misaligned, every row stays unsized and the size filter hides; data/land.json + land-buildings.geojson (≈ 1.6 MB) load after the first paint (before it when the URL opens a Land view)"
   },
   "registerContract": {
