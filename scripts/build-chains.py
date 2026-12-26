@@ -17,7 +17,8 @@ Output: data/chains.json — one row per outlet_id of the register (the register
 branch / point of sale with qualifying evidence, incl. delivery kitchens and carts with their own status — not a field
 count of open shops”). Nothing is merged, moved or upgraded: names, coordinates, statuses and links are copied from the
 register; derived fields (province / subdistrict by point-in-polygon, evidence / status / coordinate classes) say how
-they were derived. Outlets without a selected coordinate stay without one (never a host or map centroid).
+they were derived. An outlet without a selected coordinate stands at the point of its centre when docs/host-points.json
+(scripts/host-points.py) names one — geo “host”, a point of the centre and never of the shopfront — and has none otherwise.
 """
 import argparse, collections, difflib, html, json, os, re, sys, unicodedata
 from shapely.geometry import shape, Point
@@ -180,6 +181,7 @@ def main():
     ap.add_argument('--areas', required=True)
     ap.add_argument('--brand-logos', required=True)
     ap.add_argument('--logo-files', required=False, help="the register's logo folder (Drive download); files verified by sha256 against 01_BRANDS.logo_sha256")
+    ap.add_argument('--host-points', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs/host-points.json'), help='which outlets stand at the point of their centre (scripts/host-points.py)')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
     load = lambda tab: json.load(open(os.path.join(a.chain_dump, tab + '.json'), encoding='utf-8'))
@@ -279,7 +281,13 @@ def main():
         raise SystemExit(f'outlets reference brands missing from 01_BRANDS: {missing_brand[:10]}')
 
     # ---------- outlets ----------
-    cols = {k: [] for k in ['id', 'name', 'brand', 'company', 'lat', 'lon', 'prov', 'provBy', 'area', 'ev', 'st', 'geo', 'floor', 'zone', 'unit', 'addr', 'src', 'checked']}
+    # Outlets that stand at the point of their centre: outlet id → (centre's number or -1, how, lat, lon, the register's own point it replaces or None).
+    hp = json.load(open(a.host_points, encoding='utf-8'))
+    host_of = {}
+    for oid, k, how, *at in hp['outlets']:
+        host_of[oid] = (k, how, *(hp['centres'][k][3:5] if k >= 0 else at), tuple(at) if how == 'moved' else None)
+    hosts, host_index = [], {}
+    cols = {k: [] for k in ['id', 'name', 'brand', 'company', 'lat', 'lon', 'prov', 'provBy', 'area', 'ev', 'st', 'geo', 'host', 'floor', 'zone', 'unit', 'addr', 'src', 'checked']}
     urls, url_index = [], {}
     stats = collections.Counter()
     ids = set()
@@ -290,7 +298,18 @@ def main():
         ids.add(oid)
         b = brand_index[text(r.get('brand_id'))]
         lat, lon = num(r.get('latitude')), num(r.get('longitude'))
-        has = lat is not None and lon is not None and 5 <= lat <= 21 and 97 <= lon <= 106
+        own = has = lat is not None and lon is not None and 5 <= lat <= 21 and 97 <= lon <= 106
+        host, stand = -1, host_of.get(oid)
+        # The register's own point wins, but for the very point the file says contradicts the outlet's own name.
+        if stand and (not own or (stand[4] and abs(stand[4][0] - lat) < 2e-6 and abs(stand[4][1] - lon) < 2e-6)):
+            own, has, lat, lon = False, True, stand[2], stand[3]
+            stats['hostPoint'] += 1
+            stats['movedToHost'] += stand[1] == 'moved'
+            if stand[0] >= 0:
+                centre = hp['centres'][stand[0]]
+                host = host_index.setdefault(centre[0], len(hosts))
+                if host == len(hosts):
+                    hosts.append(centre[:3])
         prov, prov_by, area = -1, '', -1
         if has:
             prov, prov_by = province_by_point(lon, lat), 'point'
@@ -315,7 +334,8 @@ def main():
         cols['area'].append(area)
         cols['ev'].append(EVIDENCE.index(evidence_class(r.get('evidence_status'))))
         cols['st'].append(STATUS.index(status_class(r.get('operating_status'))))
-        cols['geo'].append(GEO.index(geo_class(r.get('geometry_role'))) if has else -1)
+        cols['geo'].append(GEO.index(geo_class(r.get('geometry_role'))) if own else GEO.index('host') if has else -1)
+        cols['host'].append(host)
         cols['floor'].append(text(r.get('floor_raw'))[:40])
         cols['zone'].append(publisher_zone(r.get('notes')))
         cols['unit'].append(text(r.get('unit_raw'))[:40])
@@ -323,11 +343,11 @@ def main():
         cols['src'].append(url_index.get(u, -1))
         cols['checked'].append(text(r.get('checked_on'))[:10])
         brand_records[b]['outlets'] += 1
-        if has:
+        if own:
             brand_records[b]['withPoint'] += 1
-        stats['withPoint'] += has
+        stats['withPoint'] += own
         # The register keeps a separate approximate point (a venue reference, latitude_approx / longitude_approx) for some
-        # rows without a primary coordinate; it is counted here and never used as the outlet point.
+        # rows without a primary coordinate; the ones scripts/host-points.py does not take up are counted here and not drawn.
         stats['approxOnly'] += (not has) and num(r.get('latitude_approx')) is not None and num(r.get('longitude_approx')) is not None
         stats['inCovered'] += area >= 0
         stats['provinceByPoint'] += prov_by == 'point'
@@ -363,13 +383,13 @@ def main():
             'evidence': 'cart = evidence_status names a cart point of sale; secondary = evidence_status starts with secondary / แหล่งรอง (pending brand confirmation); primary = brand, company or host published',
             'status': 'closed / temporary = the source declares a closure (not verified); pending = brand or current operation still to confirm; listed = listed by the source, not field-verified',
             'zone': 'zone = the host zone the publisher lists for the outlet (02_STORES notes.zone, e.g. True Digital Park EAST / WEST); display only, never a location claim',
-            'coordinate': 'lat/lon = the register selected coordinate (official locator, publisher or provider point; never a host or map centroid). geo: brand = brand/company locator, other = other source point, host = reference point of the host venue (not the shopfront). The register\'s separate approximate point (latitude_approx / longitude_approx, a venue reference) is counted in stats.approxOnly and never drawn',
+            'coordinate': 'lat/lon = the register selected coordinate (official locator, publisher or provider point; geo: brand = brand/company locator, other = other source point). geo host = the point of the centre the outlet is named for (docs/host-points.json; hosts, cols.host), never the shopfront: the register has no point of the outlet, or one that contradicts its own name (stats.movedToHost). stats.withPoint counts points of the outlets themselves, stats.hostPoint those of a centre, stats.approxOnly the rows whose only point is neither',
         },
         'logos': {'linked': len(logo_links), 'withFileInRegister': sum(1 for b in brands_tab if text(b.get('logo_file_url'))), 'rule': 'brand logo linked only when its sha256 equals a verified file in data/brand-logos.json (files shipped from the portable manifest or, since 0.7.1, from the register\'s own folder via --logo-files)'},
     }
     data = {'meta': meta,
             'provinces': [{'code': p['abbr'], 'dopa': p['code'], 'th': p['nameTh'], 'en': p['nameEn'], 'areaSqm': p['areaSqm']} for p in man],
-            'areas': area_codes, 'companies': companies, 'brands': brand_records, 'urls': urls, 'cols': cols}
+            'areas': area_codes, 'hosts': hosts, 'companies': companies, 'brands': brand_records, 'urls': urls, 'cols': cols}
     os.makedirs(os.path.join(a.out, 'data'), exist_ok=True)
     path = os.path.join(a.out, 'data', 'chains.json')
     with open(path, 'w', encoding='utf-8') as fh:

@@ -652,9 +652,11 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
 /* Map: one register dot = one listed outlet with a coordinate; logos from zoom 15 as buttons (identity only). */
 /* Register outlet key: the map's location pin (a shape outside the ten restaurant cue shapes). */
 .legend-step .legend-register, .legend-register { display: inline-block; width: 9px; height: 9px; flex: 0 0 9px; margin: 0 2px 2px; transform: rotate(-45deg); border-radius: 50% 50% 50% 0; background: var(--map-active-layer); border: 1px solid var(--map-marker-halo); box-shadow: 0 0 0 1px var(--map-active-layer); }
+.legend-register.is-centre { background: var(--surface-card); border: 2px solid var(--map-active-layer); }
 .map-panel:not(.has-register-dots) .legend-register-item { display: none; }
 .register-logo-pin { display: inline-flex; align-items: center; justify-content: center; padding: 2px; min-width: 0; min-height: 0; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); cursor: pointer; }
 .register-logo-pin .brand-logo { width: 40px; height: 20px; }
+.register-logo-pin.is-centre { padding: 2px 6px; border: 1.5px dashed var(--map-active-layer); font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
 .register-logo-pin.is-selected { border: 2px solid var(--map-selected-stroke); }
 .register-logo-pin:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; }
 @media (max-width: 760px) and (orientation: portrait) {

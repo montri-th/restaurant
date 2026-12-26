@@ -63,7 +63,7 @@ import {renderInsightChart} from './charts.js';
 import {loadMapLibrary} from './vendors.js';
 import {installRestaurantPins, PIN_LAYERS} from './pins.js';
 import {installVenueBuildings, hostedVenueIds, HOST_LAYERS, LAND_LAYERS} from './buildings.js';
-import {decodeRegister} from './register.js';
+import {decodeRegister, hostKey} from './register.js';
 import {installRegisterLayer, REGISTER_MIN_ZOOM} from './register-layer.js';
 import {decodeLand, applyOutletDisplay, applyRowDisplay, landOfRow, landOfOutlet, landProfile, hostsOf, aroundGeometry, geometryBounds} from './land.js';
 import {renderLandHostsIn, renderStoreLand, renderStoreRegister, renderChains, renderCompany, renderOutlet, renderLand, setSourceDates, registerChecked} from './register-panel.js';
@@ -592,6 +592,12 @@ function sameBrandNear(o, limit = 8) {
   return {list: list.slice(0, limit), total, nearest: o.hasPoint};
 }
 
+/** The other outlets at the point of the same centre, when the centre has no building of its own on this page (else the building lists them). */
+function sameHostOutlets(o) {
+  if (!o.hostPoint || (o.host && state.land?.hostById.get(o.host.id)?.fp >= 0)) return [];
+  return (state.register.byHostPoint.get(hostKey(o)) || []).filter(x => x !== o).sort((a, b) => a.brand.name.localeCompare(b.brand.name, 'th') || a.name.localeCompare(b.name, 'th'));
+}
+
 /** Register views and the Land host view. */
 function renderExtraView(mode, id) {
   const reg = state.register;
@@ -619,7 +625,7 @@ function renderExtraView(mode, id) {
   if (mode === 'outlet') {
     const o = reg.byId.get(id);
     if (!o) return extrasNote();
-    return renderOutlet({reg, outlet: o, area: o.area ? areaById(o.area) : null, land: state.land ? landOfOutlet(state.land, o.id) : null, sameBrand: sameBrandNear(o), group: state.data.groups[o.group] || null, lone: loneLine()});
+    return renderOutlet({reg, outlet: o, area: o.area ? areaById(o.area) : null, land: state.land ? landOfOutlet(state.land, o.id) : null, sameBrand: sameBrandNear(o), sameHost: sameHostOutlets(o), group: state.data.groups[o.group] || null, lone: loneLine()});
   }
   return extrasNote();
 }
@@ -924,6 +930,13 @@ function selectCompany(id) {
 function selectOutlet(id, {fromMap = false} = {}) {
   const o = state.register?.byId.get(id);
   if (o) openExtra({mode: 'outlet', id}, {fromMap, text: `เลือก ${o.brand.name}${o.name && o.name !== o.brand.name ? ` ${o.name}` : ''}`});
+}
+/** The sign of a centre whose point outlets stand at: the only outlet, the centre's own building with everything in it, or the first outlet with the others listed. */
+function selectHostGroup(g) {
+  const land = g.outlets.length > 1 && g.host ? state.land?.hostById.get(g.host.id) : null;
+  if (land && land.fp >= 0) { if (state.panel.mode !== 'land' || state.panel.id !== land.id) selectLand(land.id, {fromMap: true}); return; }
+  const o = [...g.outlets].sort((a, b) => a.brand.name.localeCompare(b.brand.name, 'th'))[0];
+  if (state.panel.mode !== 'outlet' || !g.outlets.some(x => x.id === state.panel.id)) selectOutlet(o.id, {fromMap: true});
 }
 function selectLand(id, {fromMap = false} = {}) {
   const h = state.land?.hostById.get(id);
@@ -1526,7 +1539,7 @@ function renderTable() {
       <td>${Number.isFinite(r.rating) ? `★ <span class="data-number">${dec(r.rating)}</span>` : `<span class="hint">${outlet ? '—' : 'ไม่มีคะแนน'}</span>`}<small>${Number.isFinite(r.reviews) ? `${num(r.reviews)} รีวิว` : ''}</small></td>
       <td>${a ? `${esc(areaWord(a.province))}${esc(a.name)}<small>${esc(districtWord(a.province))}${esc(a.districtName)} · ${esc(provinceByCode(a.province)?.th || '')}</small>` : r.province ? `${esc(provinceByCode(r.province)?.th || r.province)}<small>${outlet ? 'จังหวัดจากทะเบียน · ไม่มีแขวง/ตำบล' : 'ไม่มีแขวง/ตำบล'}</small>` : '<span class="hint">ไม่ทราบจังหวัด</span>'}</td>
       <td>${r.brand ? esc(r.brand.name) : '<span class="hint">—</span>'}${r.brand && r.size ? `<small>${esc(SIZE_LABELS[r.size])}</small>` : ''}${r.venue ? `<small>${esc(r.venue.name)}</small>` : ''}</td>
-      <td>${hasPoint(r) ? `<small class="data-number">${(r.sourceLatitude ?? r.latitude).toFixed(5)}, ${(r.sourceLongitude ?? r.longitude).toFixed(5)}</small>` : '<span class="hint">ยังไม่มีพิกัด</span>'}</td></tr>`;
+      <td>${hasPoint(r) ? `<small class="data-number">${(r.sourceLatitude ?? r.latitude).toFixed(5)}, ${(r.sourceLongitude ?? r.longitude).toFixed(5)}</small>${r.hostPoint ? '<small>จุดของศูนย์</small>' : ''}` : '<span class="hint">ยังไม่มีพิกัด</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="6">ไม่พบร้านตามตัวกรอง</td></tr>';
   $('page-label').textContent = list.length ? `${num(start + 1)}–${num(Math.min(start + pageSize, list.length))} / ${num(list.length)}` : '0 ร้าน';
   $('prev-page').disabled = state.page === 0;
@@ -1830,6 +1843,8 @@ function onMapClick(e) {
     if (r) { selectStore(r.id, {fly: false, showPopup: true, fromPin: true}); return; }
     const o = state.registerLayer?.hitTest(point);
     if (o) { if (state.panel.mode !== 'outlet' || state.panel.id !== o.id) selectOutlet(o.id, {fromMap: true}); return; }
+    const g = state.registerLayer?.hostAt(point);
+    if (g) { selectHostGroup(g); return; }
     if (currentLand() || currentBuilding()) return;
     const lh = outletLand() || storeLand();
     if (lh) { selectLand(lh.id, {fromMap: true}); return; }
@@ -1841,6 +1856,8 @@ function onMapClick(e) {
   if (r) { selectStore(r.id, {fly: false, showPopup: true, fromPin: true}); return; }
   const o = state.registerLayer?.hitTest(point);
   if (o) { if (state.panel.mode !== 'outlet' || state.panel.id !== o.id) selectOutlet(o.id, {fromMap: true}); return; }
+  const g = state.registerLayer?.hostAt(point);
+  if (g) { selectHostGroup(g); return; }
   const landIds = state.landBuildings?.hitTest(point) || [];
   if (landIds.length) { const h = mainLandHost(state.land.hostById.get(landIds[0])?.fp); if (h && (state.panel.mode !== 'land' || state.panel.id !== h.id)) selectLand(h.id, {fromMap: true}); return; }
   const hit = buildingTarget(point);
@@ -1865,7 +1882,7 @@ function onMapMove(e) {
     const map = state.map, p = onMapMove.point;
     if (!map || !state.loaded || !p) return;
     let over = Boolean(state.xray?.hitTest([p.x, p.y])) || Boolean(scopedVenue(state.buildings?.hitTest(p) || [])) || Boolean(state.pins?.hitTest(p)) ||
-      Boolean(state.registerLayer?.hitTest(p)) || Boolean((state.landBuildings?.hitTest(p) || []).length) || Boolean(buildingTarget(p));
+      Boolean(state.registerLayer?.hitTest(p)) || Boolean(state.registerLayer?.hostAt(p)) || Boolean((state.landBuildings?.hitTest(p) || []).length) || Boolean(buildingTarget(p));
     let area = '';
     if (!over && areasShown() && !provinceZoom() && map.getZoom() >= AREA_MIN_ZOOM) {
       area = state.areaLayers?.hitTest(p) || '';
@@ -1951,7 +1968,7 @@ function installExtraLayers() {
   }
   if (state.register && !state.registerLayer) {
     try {
-      state.registerLayer = installRegisterLayer(map, state.register, {beforeId: PIN_LAYERS.focus, onSelect: o => selectOutlet(o.id, {fromMap: true})});
+      state.registerLayer = installRegisterLayer(map, state.register, {beforeId: PIN_LAYERS.focus, onSelect: o => selectOutlet(o.id, {fromMap: true}), onSelectGroup: selectHostGroup});
       added = true;
     } catch (e) { state.registerLayer = null; console.warn('Register layer', e); }
   }

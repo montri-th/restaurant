@@ -132,7 +132,7 @@ function entryMark(r) {
 function entryMeta(r, {showArea = false, index = null, showId = false} = {}) {
   const area = showArea && index ? index.byId.get(r.area) : null;
   const parts = r.kind === 'outlet'
-    ? ['สาขาเครือ', r.zone ? `ฝั่ง ${r.zone}` : '', floorLabel(r.floor), !area && r.provinceTh ? r.provinceTh : '', !hasPoint(r) ? 'ยังไม่มีพิกัด' : '']
+    ? ['สาขาเครือ', r.zone ? `ฝั่ง ${r.zone}` : '', floorLabel(r.floor), !area && r.provinceTh ? r.provinceTh : '', !hasPoint(r) ? 'ยังไม่มีพิกัด' : r.hostPoint ? 'จุดของศูนย์' : '']
     : [r.type || 'ไม่ระบุประเภท', Number.isFinite(r.rating) ? `★ ${dec(r.rating)}` : '', Number.isFinite(r.reviews) ? `${num(r.reviews)} รีวิว` : ''];
   if (area) parts.push(`${areaWord(area.province)}${area.name}`);
   if (showId && r.kind === 'outlet' && r.id) parts.push(`รหัส ${r.id}`);

@@ -108,7 +108,7 @@ def main():
     cols = chains['cols']
     points = collections.defaultdict(list)
     for i, b in enumerate(cols['brand']):
-        if cols['lat'][i] is not None:
+        if cols['lat'][i] is not None and cols['geo'][i] != 2:  # a point of the outlet itself, never the point of its centre (geo host)
             points[chains['brands'][b]['id']].append((cols['lon'][i], cols['lat'][i], cols['id'][i], cols['name'][i]))
     rows_of = collections.defaultdict(list)
     for i, b in rest['brand']:

@@ -61,16 +61,17 @@ test('chains.json keeps the register unit: one row per outlet_id of the source s
   for (const b of reg.brands) assert.equal((reg.byBrand.get(b.id) || []).length, b.outlets, b.id);
 });
 
-test('coordinates: only the register\'s selected points, inside Thailand; no point stays without one', () => {
+test('coordinates: the register\'s selected points and, marked as such, the points of centres, inside Thailand; no point stays without one', () => {
   const {raw, reg} = setup();
-  let withPoint = 0;
+  let withPoint = 0, atCentre = 0;
   for (const o of reg.outlets) {
     if (!o.hasPoint) { assert.equal(o.latitude ?? null, null); assert.equal(o.longitude ?? null, null); continue; }
-    withPoint++;
+    if (o.hostPoint) atCentre++; else withPoint++;
     assert.ok(o.latitude > 5 && o.latitude < 21 && o.longitude > 97 && o.longitude < 106, o.id);
   }
   assert.equal(withPoint, raw.meta.stats.withPoint);
-  assert.equal(withPoint, release().register.withCoordinates, 'the source set\'s rows with a coordinate in Thailand (2026-11-10: 23,040; 2026-11-09: 22,710; 0.8.0: 22,547; 0.7.1: 22,182)');
+  assert.equal(atCentre, raw.meta.stats.hostPoint);
+  assert.equal(withPoint + raw.meta.stats.movedToHost, release().register.withCoordinates, 'the source set\'s rows with a coordinate in Thailand (2026-11-10: 23,040; 2026-11-09: 22,710; 0.8.0: 22,547; 0.7.1: 22,182)');
 });
 
 test('province and แขวง/ตำบล are derived and say how: point-in-polygon first, register text second, unknown stays unknown', () => {
@@ -194,7 +195,8 @@ test('land.json publishes “in” relations only (inside or within 10 m, drawn 
       const pt = [p.longitude, p.latitude];
       if (p.snapped) {
         assert.ok(geometryContains(g, pt), `${k} drawn inside building ${b}`);
-        assert.ok(distanceToGeometry(g, [p.sourceLongitude, p.sourceLatitude]) <= 10.5, `${k} source point within 10 m of building ${b}`);
+        // An outlet at the point of its centre is in the centre's building by the centre's id, wherever that point lies.
+        if (!p.hostPoint) assert.ok(distanceToGeometry(g, [p.sourceLongitude, p.sourceLatitude]) <= 10.5, `${k} source point within 10 m of building ${b}`);
         movedChecked++;
       } else assert.ok(geometryContains(g, pt) || distanceToGeometry(g, pt) < 0.5 || d > 0, `${k} in building ${b}`);
       checked++;

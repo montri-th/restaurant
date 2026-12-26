@@ -5,32 +5,32 @@
   "sourceSha256": "1272c4504c614864843769cd265b333351f38f04e2650cd31281f62d7030eea3",
   "files": {
    "data/restaurants.json": "e8ec0c316ac5503af7beb30f44b3aa630b55815afd9fcdfcbfbdc6307c05ca20",
-   "data/chains.json": "163b283f2b05ad334ba1050ea434c1b4fba71b8451561f1c02c5045f3f5db7e0",
+   "data/chains.json": "69329a80d0a9441c8a3897f5e98282b4d95deebd0c718716e5724505eb72b8cf",
    "data/segments.json": "364d066217d47bfd58321baf6ba93ae1f410347f200a8e7866f11da61ac7dd70",
-   "data/land.json": "a693f521e7611c5bcbd585ca3bf59bdd15aaefa8893d361a617aed712764ae92",
+   "data/land.json": "bd95f7340ce574a45128d4f3b6bc10c4cfaccb36335ae6160a951c7af961957e",
    "data/land-buildings.geojson": "077df2c2775d1b4db7f2bda5c896645a412e73e0af025088a22846275fa382e5"
   }
  },
  "values": {
   "firstAha.areas": [
    [
+    "100703",
+    "ปทุมวัน",
+    488
+   ],
+   [
     "100402",
     "สีลม",
-    269
+    304
    ],
    [
-    "100108",
-    "ตลาดยอด",
-    32
-   ],
-   [
-    "100403",
-    "สุริยวงศ์",
-    101
+    "100702",
+    "วังใหม่",
+    264
    ]
   ],
-  "firstAha.baseline": 9.9,
-  "firstAha.density": "174.2",
+  "firstAha.baseline": 10.06,
+  "firstAha.density": "213.0",
   "firstAha.mostReviewed": [
    "103902",
    "คลองตันเหนือ"
@@ -55,21 +55,21 @@
    "outlets": 22261
   },
   "food.silom": {
-   "count": 269,
-   "classified": 191,
-   "unclassified": 78
+   "count": 304,
+   "classified": 200,
+   "unclassified": 104
   },
-  "food.silom.coffee": 48,
+  "food.silom.coffee": 49,
   "lens.chains.areas": [
    "ถนนพญาไท",
    "ปทุมวัน",
    "วังใหม่"
   ],
   "lens.chains.share": {
-   "count": 199,
-   "total": 726,
-   "baselineCount": 7863,
-   "baselineTotal": 81044
+   "count": 210,
+   "total": 940,
+   "baselineCount": 7934,
+   "baselineTotal": 82340
   },
   "lens.chains.top": [
    [
@@ -85,8 +85,8 @@
     13
    ]
   ],
-  "lens.chains.total": 23,
-  "provinces.unknown": 2269,
+  "lens.chains.total": 24,
+  "provinces.unknown": 1332,
   "segments.attached": {
    "attached": 96247,
    "lifted": 750,
@@ -116,6 +116,44 @@
   }
  },
  "history": [
+  {
+   "until": "2026-12-26T03:14:00+07:00",
+   "values": {
+    "firstAha.areas": [
+     [
+      "100402",
+      "สีลม",
+      269
+     ],
+     [
+      "100108",
+      "ตลาดยอด",
+      32
+     ],
+     [
+      "100403",
+      "สุริยวงศ์",
+      101
+     ]
+    ],
+    "firstAha.baseline": 9.9,
+    "firstAha.density": "174.2",
+    "food.silom": {
+     "count": 269,
+     "classified": 191,
+     "unclassified": 78
+    },
+    "food.silom.coffee": 48,
+    "lens.chains.share": {
+     "count": 199,
+     "total": 726,
+     "baselineCount": 7863,
+     "baselineTotal": 81044
+    },
+    "lens.chains.total": 23,
+    "provinces.unknown": 2269
+   }
+  },
   {
    "until": "2026-11-10T02:11:04+07:00",
    "values": {
