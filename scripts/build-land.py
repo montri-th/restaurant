@@ -32,7 +32,7 @@ Method (every result is a display-time candidate, never a located-in or tenancy 
 Outputs: data/land.json (hosts, relations, display positions), data/land-buildings.geojson (only buildings that hold at
 least one point) and the check report (JSON) given by --report.
 """
-import argparse, sys, collections, glob, gzip, json, math, os, re
+import argparse, collections, glob, gzip, html, json, math, os, re, sys
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, mapping
 from shapely.ops import unary_union, nearest_points
 from shapely.strtree import STRtree
@@ -63,7 +63,7 @@ def num(v):
         return None
 
 def text(v):
-    s = '' if v is None else str(v).strip()
+    s = '' if v is None else html.unescape(str(v)).strip()      # «&amp;» a web page wrote is the sign again
     return '' if s in ('None', 'nan') else s
 
 def load(d, tab):

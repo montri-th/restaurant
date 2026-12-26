@@ -19,7 +19,7 @@ count of open shops”). Nothing is merged, moved or upgraded: names, coordinate
 register; derived fields (province / subdistrict by point-in-polygon, evidence / status / coordinate classes) say how
 they were derived. Outlets without a selected coordinate stay without one (never a host or map centroid).
 """
-import argparse, collections, difflib, json, os, re, sys, unicodedata
+import argparse, collections, difflib, html, json, os, re, sys, unicodedata
 from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
@@ -50,7 +50,7 @@ def num(v):
         return None
 
 def text(v):
-    s = '' if v is None else str(v).strip()
+    s = '' if v is None else html.unescape(str(v)).strip()      # «&#8211;» a web page wrote is the sign again
     return '' if s in ('None', 'nan', '-') else s
 
 def publisher_zone(notes):

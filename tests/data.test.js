@@ -272,3 +272,16 @@ test('name-ending venues (owner decision 2026-10-23): sheet links first, then a 
   assert.ok(auto.some(v => v.name === 'ตลาดพระราม 5'), 'Thai endings with and without a space merge into one place');
   assert.ok(!auto.some(v => v.name === 'ตลาดพระราม5'));
 });
+
+test('names are plain text: no code a web page writes for a sign («&amp;») stands in a data file', async () => {
+  const {readdirSync, readFileSync: read} = await import('node:fs');
+  const bad = [];
+  const walk = dir => {
+    for (const e of readdirSync(dir, {withFileTypes: true})) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.json') && /&(?:amp|lt|gt|quot|nbsp|#x?[0-9a-f]+);/i.test(read(p, 'utf8'))) bad.push(p);
+    }
+  };
+  walk(new URL('../data', import.meta.url).pathname);
+  assert.deepEqual(bad, []);
+});
