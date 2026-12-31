@@ -1,5 +1,7 @@
 # Verification record — release 0.13.23 (2026-12-25)
 
+**Release 0.13.35 (2026-12-31, cache tag `20261231-r5`):** citymeter-shell 0.12.0: how much the page is used is counted in totals, without knowing who; a line under the answer says what is counted and turns it off. No data file changes. This demo's own tests pass.
+
 **Release 0.13.34 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point and shows the neighbourhoods where this kind of business gathers. No data file changes. This demo's own tests pass.
 
 Contact data, service addresses and area ids of CityMETER out of the published files, quotations out of the documents. No restaurant, outlet, point, building, logo or count changes.
