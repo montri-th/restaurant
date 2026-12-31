@@ -87,6 +87,10 @@ import {buildBreadcrumb, renderBreadcrumb, breadcrumbText} from './breadcrumb.js
 import {createCodec, createNavigator} from './shell/url.js';
 import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import {zoneOpen, watchZone} from './shell/zones.js';
+import {installLitPlaces} from './shell/lit-places.js';
+import * as FIND from './find.js';
 import {classify} from './scales.js';
 import {cueMarkup} from './cues.js';
 import {contextSection, contextFile, contextDoc, validContext, viewFor} from './context-trends.js';
@@ -264,7 +268,7 @@ function update({fit = false} = {}) {
   state.coverage = scopedCoverage({province: f.province, district: district?.id || ''});
   state.insight = summarizeAreaInsight(district ? state.baseRows : state.scopeRows, state.index, {coverage: state.coverage});
   // A chain's page (brand filter) shows every row of the chain with detail: no automatic three-area focus there.
-  state.focusIds = state.focusAreaIds.length ? state.focusAreaIds : (state.autoFocus && !area && !district && !f.brand ? state.insight.areaIds : []);
+  state.focusIds = state.focusAreaIds.length ? state.focusAreaIds : (state.autoFocus && !zoneOpen() && !area && !district && !f.brand ? state.insight.areaIds : []);
   state.rows = state.focusIds.length ? filterAreaRows(state.baseRows, new Set(state.focusIds)) : state.baseRows;
   state.page = 0;
   if (update.modelScope !== state.scopeRows || update.modelProvince !== f.province) {
@@ -1159,7 +1163,7 @@ function applyJoin() {
   const n = state.massing?.setHighlight(highlightIds()) || 0;
   // The legend's "อาคารของสถานที่" entry shows whenever a building is drawn in the data colour.
   const site = (state.campus?.features() || []).length > 0;
-  state.blueBuildings = site || n > 0 || (state.buildings?.displayedFeatures() || []).length > 0 || (state.landBuildings?.displayedFeatures() || []).length > 0;
+  state.blueBuildings = (state.lit?.features() || []).length > 0 || site || n > 0 || (state.buildings?.displayedFeatures() || []).length > 0 || (state.landBuildings?.displayedFeatures() || []).length > 0;
   document.querySelector('.map-panel')?.classList.toggle('has-venue-building', state.blueBuildings);
   const label = $('legend-building-label');
   if (label) label.textContent = site ? 'อาคารของศูนย์ทั้งไซต์' : currentLand() || outletLand() || storeLand() ? 'อาคารในทะเบียน Land' : loneState()?.how === 'nearest' ? (LANG === 'en' ? 'Building nearest to the pin' : 'อาคารที่ใกล้หมุดที่สุด') : currentBuilding() || pointBuildingIds().length ? 'อาคารที่เปิดอยู่' : 'อาคารของสถานที่';
@@ -1703,6 +1707,7 @@ function landRegionFor(features) {
 
 function updateSpatialLayers() {
   if (!state.loaded) return;
+  state.lit?.update();
   const code = $('province').value, reg = registerMode(), landHost = currentLand(), outletHost = outletLand(), storeHost = storeLand();
   // One map for both data sets: the snapshot's frames, labels and context dots stay in every view (the register
   // counts another unit and never feeds them).
@@ -1743,7 +1748,7 @@ function updateSpatialLayers() {
     ...landFeatures.flatMap(f => outerRings(f).map(ring => (f.properties?.geometry_role === 'land_host_building' && !f.properties?.pieces ? {ring, keepNested: true} : ring))),
     ...(state.campus?.rings() || []).map(ring => ({ring, joined: true}))];
   // The open store's ring goes first: the massing reads a bounded number of tiles, in the order the regions come.
-  state.massing?.update({regions: region ? [region] : [...(storeBox ? [storeBox] : []), ...focusFeatures.flatMap(outerRings)], hosts: massingHosts, anchors, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
+  state.massing?.update({regions: region ? [region] : [...(storeBox ? [storeBox] : []), ...focusFeatures.flatMap(outerRings)], hosts: [...massingHosts, ...litRings().map(ring => ({ring, joined: true}))], anchors, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
   state.massing?.setScene(cameraPreset() === 'eye' ? 'eye' : 'default', focusTargets());
   applyJoin();
   state.xray?.update(litShapes(), {colors: hostColors()});
@@ -1834,6 +1839,9 @@ function buildingTarget(point) {
  * province (country zoom) → area. A click on another แขวง/ตำบล moves there at any zoom; a click
  * inside the selected one changes nothing (pan and tilt freely).
  */
+/** The places whose buildings are coloured: those that pass the filters, while none is open. The grey buildings leave them out. */
+const litPlaces = v => (focusTargets().length ? [] : (state.selectedArea ? state.rows : state.scopeRestaurants || state.scopeRows).filter(r => r.longitude >= v.west && r.longitude <= v.east && r.latitude >= v.south && r.latitude <= v.north && hasPoint(r) && r.kind !== 'outlet').map(r => ({id: r.id, lon: r.longitude, lat: r.latitude, province: r.province, points: r.site?.points})));
+const litRings = () => state.lit?.rings() || [];
 function onMapClick(e) {
   const point = e.point;
   if (state.xray?.hitTest([point.x, point.y])) {
@@ -1854,6 +1862,7 @@ function onMapClick(e) {
   if (hosted) { if (state.panel.mode !== 'venue' || state.panel.id !== hosted) selectVenue(hosted); return; }
   const r = state.pins?.hitTest(point);
   if (r) { selectStore(r.id, {fly: false, showPopup: true, fromPin: true}); return; }
+  if (state.lit?.at(point)) return;                       // a coloured building opens its own place
   const o = state.registerLayer?.hitTest(point);
   if (o) { if (state.panel.mode !== 'outlet' || state.panel.id !== o.id) selectOutlet(o.id, {fromMap: true}); return; }
   const g = state.registerLayer?.hostAt(point);
@@ -1907,6 +1916,9 @@ function installSpatialLayers() {
   // massing tiers are inserted BEFORE it, so a translucent context building can never cut the venue away.
   state.buildings = installVenueBuildings(map, state.buildingGeo, {venueIds: [], enabled: true, theme: theme(), beforeId: MASSING_BEFORE});
   // The dashes on the ground round a building that is only the nearest one, under every building (js/lone-building.js).
+  // While nothing is open, the places of a close view stand in their buildings (js/shell/lit-places.js); the grey ones leave them out.
+  try { state.lit = installLitPlaces(map, {places: litPlaces, fetchJSON, scene: LOOK, beforeId: MASSING_BEFORE, onChange: () => updateSpatialLayers(), onSelect: ({id}) => selectStore(id, {fly: false, showPopup: true, fromPin: true})}); }
+  catch (e) { state.lit = null; console.warn('Place buildings unavailable', e); }
   lone.install(map, {beforeId: map.getLayer(HOST_LAYERS.extrusion) ? HOST_LAYERS.extrusion : MASSING_BEFORE});
   state.massing = installMassing(map, {
     beforeId: map.getLayer(HOST_LAYERS.extrusion) ? HOST_LAYERS.extrusion : MASSING_BEFORE,
@@ -2191,7 +2203,7 @@ const KNOWN_PARAMS = ['search', 'group', 'food', 'price', 'size', 'province', 'b
 function restoreFromURL() {
   const p = nav.read();
   // The overview opens on a lens (at the owner's request of 2026-11-03): a bare URL takes the default, ?lens= names one.
-  const lensParam = p.get('lens') || (![...p.keys()].some(k => KNOWN_PARAMS.includes(k)) ? DEFAULT_LENS : '');
+  const lensParam = p.get('lens') || (!zoneOpen() && ![...p.keys()].some(k => KNOWN_PARAMS.includes(k)) ? DEFAULT_LENS : '');
   const preset = lensFilters(lensParam);
   if (preset) for (const [k, v] of Object.entries(preset)) if (!p.has(k) && [...$(k).options].some(o => o.value === v)) $(k).value = v;
   for (const f of FIELDS) if (p.has(f)) {
@@ -2442,6 +2454,10 @@ async function init() {
     try { $('theme').value = localStorage.getItem('citymeter-restaurants-theme') || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: async () => { await loadExtras(); return {data: state.data, index: state.index, chains: state.chains, register: state.register, land: state.land}; }, rows: text => filterRows(state.data.rows, {...values(), search: text}).length, unit: 'ร้าน'});
+    // A neighbourhood of this kind lies over the view: every shop it counts is on the map, whatever the page put in focus by itself.
+    watchZone(open => { if (open && lensOf(values()) === DEFAULT_LENS) $('size').value = ''; update(); });
     update();
     if (state.panel.mode !== 'overview') openMobilePanel();
     window.dispatchEvent(new CustomEvent('citymeter:ready'));
