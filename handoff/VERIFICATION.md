@@ -1,5 +1,7 @@
 # Verification record — release 0.13.23 (2026-12-25)
 
+**Release 0.13.34 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point and shows the neighbourhoods where this kind of business gathers. No data file changes. This demo's own tests pass.
+
 Contact data, service addresses and area ids of CityMETER out of the published files, quotations out of the documents. No restaurant, outlet, point, building, logo or count changes.
 
 - `python3 -I scripts/publication_filter.py`: telephone numbers leave 186 outlet names, 107 addresses and 1 floor; 30 source links that 70 outlets cite (LINE 23, a number in the link 5, an account handle 2), the sites of 40 chains and 1 company, the source pages of 32 name candidates and the source links of 55 logo files keep their place and name the site; the working notes per brand (`brands[].gaps`) are left out. A second run changes nothing (`--check`).
