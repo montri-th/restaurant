@@ -201,7 +201,7 @@ const lower = v => String(v || '').toLocaleLowerCase('th-TH');
  * `areas` is data/areas.geojson (subdistrict frames): every row's `area` code
  * must exist there (the build checks it; rows that fail are dropped and counted).
  */
-export function decodeDataset(json, areas) {
+export function decodeDataset(json, areas, only = null) {
   if (!json?.cols || !Array.isArray(json.cols.key)) throw new Error('Invalid restaurants dataset');
   const c = json.cols, n = c.key.length;
   const areaProps = new Map((areas?.features || []).map(f => [String(f.id ?? f.properties?.id), f.properties]));
@@ -223,7 +223,7 @@ export function decodeDataset(json, areas) {
   const registerOutlets = new Map(json.registerOutlets || []);
   const rows = [];
   let dropped = 0;
-  for (let i = 0; i < n; i++) {
+  for (const i of only || Array(n).keys()) { // `only`: the rows a part has brought (js/shell/parts.js)
     const code = json.areas[c.area[i]];
     const a = areaProps.get(code);
     if (!a) { dropped++; continue; }

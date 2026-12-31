@@ -103,14 +103,10 @@ function pinImage(size = 40, hollow = false) {
 }
 
 export function installRegisterLayer(map, register, {beforeId, onSelect, onSelectGroup} = {}) {
-  const features = [];
-  for (const o of register.outlets) {
-    if (!o.hasPoint || o.hostPoint) continue;
-    features.push({type: 'Feature', id: o.index, geometry: {type: 'Point', coordinates: [o.longitude, o.latitude]},
-      properties: {i: o.index, b: o.brand.index, c: o.company ? o.company.index : -1}});
-  }
+  const pointsNow = () => ({type: 'FeatureCollection', features: register.outlets.filter(o => o.hasPoint && !o.hostPoint).map(o => ({type: 'Feature', id: o.index,
+    geometry: {type: 'Point', coordinates: [o.longitude, o.latitude]}, properties: {i: o.index, b: o.brand.index, c: o.company ? o.company.index : -1}}))});
   const before = beforeId && map.getLayer(beforeId) ? beforeId : undefined;
-  map.addSource(SOURCE, {type: 'geojson', data: {type: 'FeatureCollection', features}});
+  map.addSource(SOURCE, {type: 'geojson', data: pointsNow()});
   if (!map.hasImage(ICON)) map.addImage(ICON, pinImage(), {sdf: true, pixelRatio: 2});
   const c = colors();
   // The selected outlet: a ring in the selected stroke under its pin.
@@ -200,6 +196,8 @@ export function installRegisterLayer(map, register, {beforeId, onSelect, onSelec
     if (visible) relayout();
   }
   /** Outlet under a screen point (6 px tolerance), nearest first; null when the layer is hidden. */
+  /** The exact points of some outlets have come (js/shell/parts.js): the next update draws them. */
+  function moved() { map.getSource(SOURCE)?.setData(pointsNow()); groupsOf = ''; }
   function hitTest(point) {
     if (!visible || disposed || !map.getLayer(HIT)) return null;
     const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]];
@@ -231,5 +229,5 @@ export function installRegisterLayer(map, register, {beforeId, onSelect, onSelec
     for (const id of [SOURCE, HOST_SOURCE]) if (map.getSource(id)) map.removeSource(id);
     for (const id of [ICON, HOST_ICON]) if (map.hasImage?.(id)) map.removeImage(id);
   }
-  return {update, hitTest, hostAt, dispose, get visible() { return visible; }, get minZoom() { return map.getLayer(DOTS)?.minzoom ?? 0; }};
+  return {update, moved, hitTest, hostAt, dispose, get visible() { return visible; }, get minZoom() { return map.getLayer(DOTS)?.minzoom ?? 0; }};
 }

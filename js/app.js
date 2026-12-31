@@ -63,7 +63,7 @@ import {renderInsightChart} from './charts.js';
 import {loadMapLibrary} from './vendors.js';
 import {installRestaurantPins, PIN_LAYERS} from './pins.js';
 import {installVenueBuildings, hostedVenueIds, HOST_LAYERS, LAND_LAYERS} from './buildings.js';
-import {decodeRegister, hostKey} from './register.js';
+import {decodeRegister, byHostPoint, hostKey} from './register.js';
 import {installRegisterLayer, REGISTER_MIN_ZOOM} from './register-layer.js';
 import {decodeLand, applyOutletDisplay, applyRowDisplay, landOfRow, landOfOutlet, landProfile, hostsOf, aroundGeometry, geometryBounds} from './land.js';
 import {renderLandHostsIn, renderStoreLand, renderStoreRegister, renderChains, renderCompany, renderOutlet, renderLand, setSourceDates, registerChecked} from './register-panel.js';
@@ -89,6 +89,7 @@ import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} fr
 import {pageTitle} from './shell/title.js';
 import {installFinder} from './shell/finder.js';
 import {zoneOpen, watchZone} from './shell/zones.js';
+import {openParts, allParts, refill} from './shell/parts.js';
 import {installLitPlaces} from './shell/lit-places.js';
 import * as FIND from './find.js';
 import {classify} from './scales.js';
@@ -250,6 +251,59 @@ function disposeSpatial() {
 }
 
 /* ---------- selection ---------- */
+// ---- the registers arrive in parts (js/shell/parts.js): the exact points of a province, and the addresses and sources of its chain outlets, come when it is looked into ----
+/** What a row says only once its part is here: a row of the snapshot, and an outlet of the chain register. */
+const LATE = Object.freeze({row: ['gx', 'gy', 'longitude', 'latitude'], outlet: ['longitude', 'latitude', 'address', 'source', 'sourceSite', 'checked', 'floor', 'zone', 'unit', 'haystack']});
+/** The provinces of some rows, and of what stands round them. */
+const partsOf = rows => [...rows.map(r => r?.province), ...state.parts.near(rows.map(r => [r?.longitude, r?.latitude]))];
+/** A place opens with its exact point and its sources, and those round it: their parts are read first. True while they are on their way. */
+function waitFor(rows, again) {
+  if (!state.parts || state.parts.whole || state.parts.has(partsOf(rows))) return false;
+  $('panel').setAttribute('aria-busy', 'true');
+  state.parts.need(partsOf(rows)).then(() => { $('panel').removeAttribute('aria-busy'); again(); });
+  return true;
+}
+/** What the view looks into: the chosen province, the open area, and the areas in focus; every outlet's address while something is searched for. */
+function lookInto() {
+  if (!state.parts || state.parts.whole) return null;
+  const f = values();
+  if (f.search) state.outletParts?.needAll();
+  return state.parts.need([f.province, ...[state.selectedArea, ...(state.focusIds || [])].map(id => id && areaById(id)?.province), state.selectedDistrict && districtById(state.selectedDistrict)?.province]);
+}
+/** The rows of the open place of an address. */
+function openRows() {
+  const {mode, id} = state.panel, venue = mode === 'venue' && state.venueById.get(id), host = mode === 'land' && state.land?.hostById.get(id);
+  if (venue) return state.data.rows.filter(r => r.venue === venue);
+  if (host) return [{province: '', longitude: host.lon, latitude: host.lat}];
+  return mode === 'store' ? [rowById(id)] : mode === 'outlet' ? [state.register?.byId.get(id)] : [];
+}
+/** Parts have come: the same rows say it exactly now. The view, the panel and the camera stay as they are. */
+function onParts(kind, [rows]) {
+  const list = kind === 'row' ? [...state.data.rows.filter(r => r.kind !== 'outlet'), ...state.data.moved] : state.register.outlets;
+  const now = kind === 'row' ? decodeDataset(state.raw.row, state.areasGeo, rows) : decodeRegister(state.raw.outlet, state.index, rows);
+  refill(list, kind === 'row' ? [...now.rows, ...now.moved] : now.outlets, LATE[kind]);
+  // A point inside its Land building is drawn there again, from the exact point it came from.
+  for (const r of list) if (r.snapped) { r.sourceLongitude = null; r.sourceLatitude = null; }
+  if (state.land) { if (kind === 'row') applyRowDisplay(state.land, state.rowById); else applyOutletDisplay(state.land, state.register.byId); }
+  if (kind === 'outlet') { state.register.byHostPoint = byHostPoint(state.register.outlets); state.registerLayer?.moved(); }
+  state.arrived = (state.arrived || 0) + 1;
+  refreshJoin.key = '';
+  if (!state.started) return;
+  if (kind === 'outlet' && values().search) { state.scopeKey = ''; update(); return; }
+  updatePins();
+  if (state.loaded) updateSpatialLayers();
+}
+/** The rows of the quiet dots: the same list until the view changes, or a part has moved some of them. */
+function pinContext(rows) {
+  if (pinContext.of !== rows || pinContext.at !== state.arrived) Object.assign(pinContext, {of: rows, at: state.arrived, rows: state.arrived ? rows.slice() : rows});
+  return pinContext.rows;
+}
+/** One of the two registers, with its parts. */
+const partsOfFile = (kind, json) => { state.raw = {...state.raw, [kind]: json}; return state.parts.add(openParts(json, {fetchJSON, onChange: rows => onParts(kind, rows), onError: e => { partial('parts'); console.warn('Part of the register unavailable', e?.message || e); }})); };
+/** The longest the page waits, at its start, for the exact points of what it opens on. */
+const PART_WAIT_MS = 2500;
+const forParts = asked => Promise.race([asked, new Promise(resolve => setTimeout(resolve, PART_WAIT_MS))]);
+
 function update({fit = false} = {}) {
   const f = values();
   // The scope only changes with the filters: a selection reuses it (and the pins keep their context).
@@ -309,6 +363,7 @@ function update({fit = false} = {}) {
   }
   drawChart();
   syncList();
+  lookInto();
   saveURL();
   announce(`พบ ${num(s.count)} ร้าน`);
 }
@@ -468,7 +523,7 @@ function updatePins() {
   if (selected) focusSet.add(selected.id);
   // Context = the whole scope's restaurants (same array while the filters are unchanged → not re-sent); outlets are the
   // register layer's pins; focus symbols cover their own dot.
-  state.pins.update(list, {context: state.scopeRestaurants || state.scopeRows});
+  state.pins.update(list, {context: pinContext(state.scopeRestaurants || state.scopeRows)});
   if (state.selectedId) state.pins.select(state.selectedId);
 }
 
@@ -837,6 +892,7 @@ function selectStore(id, {fly = true, showPopup = false, fromPin = false} = {}) 
   const r = rowById(id);
   if (!r) return;
   if (r.kind === 'outlet') { selectOutlet(id, {fromMap: fromPin}); return; }
+  if (waitFor([r], () => selectStore(id, {fly, showPopup, fromPin}))) return;
   if (state.panel.mode !== 'store') pushHistory();
   state.panel = {mode: 'store', id};
   state.selectedId = id;
@@ -866,7 +922,7 @@ function selectStore(id, {fly = true, showPopup = false, fromPin = false} = {}) 
 
 function selectVenue(id) {
   const v = state.venueById.get(id);
-  if (!v) return;
+  if (!v || waitFor(state.data.rows.filter(r => r.venue === v), () => selectVenue(id))) return;
   pushHistory();
   state.panel = {mode: 'venue', id};
   state.selectedId = '';
@@ -933,6 +989,7 @@ function selectCompany(id) {
 }
 function selectOutlet(id, {fromMap = false} = {}) {
   const o = state.register?.byId.get(id);
+  if (o && waitFor([o], () => selectOutlet(id, {fromMap}))) return;
   if (o) openExtra({mode: 'outlet', id}, {fromMap, text: `เลือก ${o.brand.name}${o.name && o.name !== o.brand.name ? ` ${o.name}` : ''}`});
 }
 /** The sign of a centre whose point outlets stand at: the only outlet, the centre's own building with everything in it, or the first outlet with the others listed. */
@@ -944,6 +1001,7 @@ function selectHostGroup(g) {
 }
 function selectLand(id, {fromMap = false} = {}) {
   const h = state.land?.hostById.get(id);
+  if (h && waitFor([{longitude: h.lon, latitude: h.lat}], () => selectLand(id, {fromMap}))) return;
   if (h) openExtra({mode: 'land', id}, {fromMap, text: `${h.name} · ${num(landRows(id).length)} ร้านในอาคาร`});
 }
 
@@ -1906,6 +1964,7 @@ function onMapMove(e) {
 function installSpatialLayers() {
   const map = state.map;
   state.loaded = true;
+  state.parts.follow(state.map);
   state.shaper = LOOK.shaper(map); state.shapedAt = null;
   // MapLibre 5.6.2 throws in its tile cover when the pitched building camera zooms out through 13–14 (js/shell/maplibre-guard.js).
   guardRetainedTiles(map, maplibregl.getVersion?.());
@@ -2060,7 +2119,9 @@ function initMap() {
 
 async function startMap() {
   const el = $('map-failure');
-  try { await loadMapLibrary(); el.hidden = true; initMap(); }
+  // The places in view are framed on their exact points: they come while the map's own code does.
+  const near = lookInto();
+  try { await loadMapLibrary(); await forParts(near); el.hidden = true; initMap(); }
   catch (e) {
     el.hidden = false;
     el.innerHTML = `<p>โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้</p><p class="hint">${esc(e.message || '')}</p><button type="button" class="btn">ลองโหลดแผนที่ใหม่</button>`;
@@ -2259,6 +2320,7 @@ function restoreFromHistory() {
   for (const f of FIELDS) $(f).value = '';
   Object.assign(state, {view: 'density', selectedArea: '', selectedDistrict: '', focusAreaIds: [], autoFocus: true, panel: overviewPanel(), history: [], buildingSel: null});
   restoreFromURL();
+  if (waitFor(openRows(), restoreFromHistory)) return;
   $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
   syncEyeToggle();
   const open = Boolean(openPoint()) || state.panel.mode === 'venue';
@@ -2348,6 +2410,7 @@ const PARTIAL = {
   'data/brand-logos.json': ['โลโก้แบรนด์', 'แสดงชื่อแทนโลโก้', 'Brand logos', 'Names are shown instead of logos'],
   'data/venue-logos.json': ['โลโก้สถานที่', 'แสดงชื่อแทนโลโก้', 'Venue logos', 'Names are shown instead of logos'],
   'data/venue-buildings.geojson': ['อาคารของสถานที่', 'ร้านในสถานที่ไม่ถูกจัดเข้าอาคารของสถานที่นั้น', 'Venue buildings', 'Restaurants in a venue are not placed in its building'],
+  'parts': ['จุดละเอียดและที่อยู่ของบางจังหวัด', 'จุดของจังหวัดนั้นอาจคลาดได้ราวหนึ่งกิโลเมตร ชื่อและจำนวนยังใช้ได้', 'Exact points and addresses of some provinces', 'Points there may be off by about a kilometre; names and counts still hold'],
   'data/chains.json': ['ทะเบียนร้านเครือ', 'ยอดร้านยังไม่รวมสาขาร้านเครือ และรายชื่อเครือไม่ครบ', 'Chain register', 'Totals leave out chain branches, and the list of chains is incomplete'],
   'data/segments.json': ['ขนาดเครือและชนิดอาหาร', 'ตัวกรองขนาดเครือและชนิดอาหารถูกซ่อน', 'Chain size and food type', 'The chain-size and food-type filters are hidden'],
   'data/release.json': ['วันที่ของทะเบียนร้านเครือ', 'ไม่แสดงวันที่อ่านทะเบียนและวันที่เผยแพร่', 'Chain register dates', 'The register read date and publish date are not shown'],
@@ -2372,6 +2435,8 @@ async function init() {
     state.provincesGeo = results[3].status === 'fulfilled' && validFeatureCollection(results[3].value) ? results[3].value : {type: 'FeatureCollection', features: []};
     state.buildingGeo = results[4].status === 'fulfilled' && validFeatureCollection(results[4].value) ? results[4].value : {type: 'FeatureCollection', features: []};
     state.index = buildAreaIndex(state.areasGeo, state.districtsGeo, state.provincesGeo);
+    state.parts = allParts();
+    partsOfFile('row', results[0].value);
     state.data = decodeDataset(results[0].value, state.areasGeo);
     registerDataNames({index: state.index, data: state.data});
     if (state.data.dropped) console.warn('Rows outside the frame set', state.data.dropped);
@@ -2380,7 +2445,7 @@ async function init() {
     state.hosted = hostedVenueIds(state.buildingGeo);
     // The chain register joins the population: its outlets become rows of the group ‘สาขาร้านเครือ’ (no type, price or
     // rating), rows the owner moved to the register are counted there only, and every province it names is known.
-    if (results[7].status === 'fulfilled') { try { state.register = decodeRegister(results[7].value, state.index); } catch (e) { console.warn('Chain register', e); } }
+    if (results[7].status === 'fulfilled') { try { state.outletParts = partsOfFile('outlet', results[7].value); state.register = decodeRegister(results[7].value, state.index); } catch (e) { console.warn('Chain register', e); } }
     if (state.register) registerExtraNames({register: state.register});
     else console.warn('Chain register', results[7].reason);
     linkExtras();
@@ -2449,6 +2514,8 @@ async function init() {
     const opensExtra = EXTRA_PARAMS.some(k => nav.read().has(k));
     if (opensExtra) { await loadExtras(); state.rowsSnapped = 0; } // the first update() below sends the moved points
     restoreFromURL();
+    // A link to a place opens on its exact point: its part is waited for a moment, never longer.
+    if (openRows().length) await forParts(state.parts.need(partsOf(openRows())));
     $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
     syncEyeToggle();
     try { $('theme').value = localStorage.getItem('citymeter-restaurants-theme') || 'auto'; } catch {}
@@ -2460,6 +2527,7 @@ async function init() {
     watchZone(open => { if (open && lensOf(values()) === DEFAULT_LENS) $('size').value = ''; update(); });
     update();
     if (state.panel.mode !== 'overview') openMobilePanel();
+    state.started = true;
     window.dispatchEvent(new CustomEvent('citymeter:ready'));
     startMap();
     loadExtras().then(() => {
