@@ -64,6 +64,7 @@ LINK_PHONE_FIELD = re.compile(r'(?:^|[?&#;])(?:tel|telephone|phone|mobile|msisdn
 LINK_LINE_HOST = re.compile(r'(^|\.)(line\.me|lin\.ee|line\.naver\.jp)$')   # a LINE account page: its address is the LINE id
 LINK_LINE_TEXT = re.compile(r'(?:line\.me|lin\.ee)/', re.I)
 LINK_HANDLE = re.compile(r'/@(?!-?\d+\.\d+,)[^/?#]+')       # an account handle (a map's “@lat,lon” is not one)
+LINK_PERSON = re.compile(r'(^|\.)linkedin\.com$')         # /in/<name>: a person's own page is that person's account
 LINK_WITHHELD = ['telephone', 'email', 'line_id', 'account_handle']
 
 
@@ -88,7 +89,7 @@ def link_contact(url):
         return 'email'
     if LINK_LINE_HOST.search(host) or LINK_LINE_TEXT.search(rest):
         return 'line_id'
-    if LINK_HANDLE.search(re.split(r'[?#]', rest)[0]):
+    if LINK_HANDLE.search(re.split(r'[?#]', rest)[0]) or (LINK_PERSON.search(host) and rest.lower().startswith('/in/')):
         return 'account_handle'
     return ''
 
