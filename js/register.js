@@ -33,7 +33,7 @@ const lower = v => String(v || '').toLocaleLowerCase('th-TH');
  * Decode data/chains.json. `index` (js/areas.js#buildAreaIndex) resolves the subdistrict
  * code to its district; the register's own area list must match the frame set.
  */
-export function decodeRegister(json, index = null) {
+export function decodeRegister(json, index = null, only = null) {
   if (!json?.cols || !Array.isArray(json.cols.id)) throw new Error('Invalid chain register');
   const c = json.cols, n = c.id.length;
   const provinces = (json.provinces || []).map((p, i) => ({...p, index: i}));
@@ -42,7 +42,7 @@ export function decodeRegister(json, index = null) {
   const urls = json.urls || [];
   const hosts = (json.hosts || []).map(([id, th, en]) => Object.freeze({id, th, en: en || th}));
   const outlets = [];
-  for (let i = 0; i < n; i++) {
+  for (const i of only || Array(n).keys()) { // `only`: the rows a part has brought (js/shell/parts.js)
     const area = c.area[i] >= 0 ? json.areas[c.area[i]] : '';
     const a = area && index ? index.byId.get(area) : null;
     const p = provinces[c.prov[i]] || null;
@@ -77,7 +77,14 @@ export function decodeRegister(json, index = null) {
     chainCount: brands.filter(b => !b.registry && (b.outlets || 0) > 0).length, registries: brands.filter(b => b.registry && (b.outlets || 0) > 0),
     brandById: new Map(brands.map(b => [b.id, b])), companyById: new Map(companies.map(x => [x.id, x])),
     byBrand: group(o => o.brand?.id), byCompany: group(o => o.company?.id), byArea: group(o => o.area), byDistrict: group(o => o.district),
-    byProvince: group(o => o.province), byHostPoint: group(o => (o.hostPoint ? hostKey(o) : ''))};
+    byProvince: group(o => o.province), byHostPoint: byHostPoint(outlets)};
+}
+
+/** The outlets that stand at the point of a centre, by centre: made again when the exact points of some come (js/shell/parts.js). */
+export function byHostPoint(outlets) {
+  const m = new Map();
+  for (const o of outlets) if (o.hostPoint) { const k = hostKey(o); if (!m.has(k)) m.set(k, []); m.get(k).push(o); }
+  return m;
 }
 
 /** Outlets at the point of the same centre share this key: the centre, or the point itself when the place has no centre here. */
