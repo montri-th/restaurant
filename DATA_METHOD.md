@@ -338,3 +338,7 @@ When the page is left, one line of numbers goes to citymeter.pages.dev itself: w
 - **The whole country first.** Every record with what a view of the country needs: its name, its area, its figures, and its point rounded to two decimals of a degree (about 1 km). Counts, lists, searches and shared links read this file alone.
 - **The rest by province.** The exact point and what only the record's own panel says (for a chain outlet: its address, floor and source) come when a reader opens a record, a province or a district, or moves the map close enough for a kilometre to be seen (zoom 9). A record opens on its exact point; subdistricts are counted on exact points.
 - **Nothing is dropped.** The file in this repository is whole. Where the site is put together it is divided and proved to make the same register again; a part of another release is never mixed in.
+
+## Names of private persons (release 0.13.38)
+
+17 restaurants and eight chain outlets show the name of the place without the person who runs it. A telephone number is out of the name of one outlet. No count, point or price changes. The rule is `scripts/person_names.py`; `scripts/withheld-names.json` says which fields it reads, the rows a reader found (by id) and the labels that only look like a person's, and `scripts/withhold-names.py` applies it again after a build (`--check` fails when a name came back).
