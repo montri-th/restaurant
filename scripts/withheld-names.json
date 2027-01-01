@@ -1,0 +1,11 @@
+{
+ "schema": "citymeter-withheld-names/1",
+ "readOn": "2027-01-01",
+ "about": "Labels of this page that a register filled with the name of a private person, or with a telephone number: which fields, the word that stands in the place of such a name, rows a reader found (listed, by id), labels that only look like a person's (keep). scripts/person_names.py holds the rule, scripts/withhold-names.py applies it.",
+ "fields": [
+  {"file": "data/restaurants.json", "in": "cols", "rows": "columns", "id": "key", "name": "name", "read": "by", "listed": {"5291512984ec": "เครือข่ายศูนย์บ่มเพาะเกษตรกรรุ่นใหม่กรุงเทพมหานคร"}},
+  {"file": "data/chains.json", "in": "cols", "rows": "columns", "id": "id", "name": "name", "read": "listed", "listed": {"S1OBS-d2d549d139249b542b6bc187": "สถานีบริการ", "S1OBS-bae4b0601209818f34e42fb6": "สถานีบริการ (Amz./พส.)", "S1OBS-3d5e4e435170e6368f5939b6": "ชายสี่ 10810", "S1OBS-e1a068ac37fa4f76639ce43a": "ชายสี่ 10613 หน้าเซเว่น (สาขา 15354) ป่าแงะ อ.แม่ริม จ.เชียงใหม่", "S1OBS-749e6bfaf842d2b59afa451d": "ชายสี่ 10771(ข้างปั๊ม PT)", "S1OBS-3a9c03146dafe4345a499235": "ชายสี่ 10730 ตลาดสด ต.เพชรละคร อ.หนองไผ่ จ.เพชรบูรณ์", "S1OBS-5f196f44b12d4525dbc94535": "ชายสี่ 10105 ตลาดวัดด่านสำโรง ซ.15 จ.สมุทรปราการ", "S1OBS-63419b0203019af79313af5e": "ชายสี่ 10777 (ข้างเซเว่นบางน้อยใน) ข้างเซเว่นสาขาบางน้อยใน (รหัสสาขา 11859)", "IB-OFF-thongsmith-373635831": "MAP : Central Westville G,Floor"}},
+  {"file": "data/chains.json", "in": "cols", "rows": "columns", "id": "id", "name": "addr", "read": "listed", "listed": {"S1OBS-3d5e4e435170e6368f5939b6": "", "S1OBS-e1a068ac37fa4f76639ce43a": "หน้าเซเว่น (สาขา 15354) ป่าแงะ อ.แม่ริม จ.เชียงใหม่", "S1OBS-749e6bfaf842d2b59afa451d": "", "S1OBS-3a9c03146dafe4345a499235": "ตลาดสด ต.เพชรละคร อ.หนองไผ่ จ.เพชรบูรณ์", "S1OBS-5f196f44b12d4525dbc94535": "ตลาดวัดด่านสำโรง ซ.15 จ.สมุทรปราการ", "S1OBS-63419b0203019af79313af5e": "ข้างเซเว่นสาขาบางน้อยใน (รหัสสาขา 11859)"}}
+ ],
+ "keep": []
+}
